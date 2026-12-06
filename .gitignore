@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# secrets: the Roobet token lives here
+.env
+.env.local
+.env*.local
+
+# the site's own data: accounts, Berries, orders, hunts, battles
+/data/
+
+# deploy
+.vercel
+
+# os
+.DS_Store
+Thumbs.db

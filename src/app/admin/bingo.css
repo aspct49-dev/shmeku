@@ -1,0 +1,141 @@
+/*
+ * The admin's slot bingo section: the 3×3 board the game is run from, and the
+ * pool under it. Cards, fields and buttons come from admin.css.
+ */
+
+/* The bet for the next bonus, at the right of the board's title. */
+.adm .bg-bet input {
+  width: 96px;
+  text-align: right;
+}
+
+.bg-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.bg-sq {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px 12px 12px;
+  border-radius: 11px;
+  background: var(--sea-800);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.06);
+}
+.bg-sq[data-state='next'] {
+  box-shadow: inset 0 0 0 1.5px var(--straw);
+}
+.bg-sq[data-state='paid'] {
+  background: linear-gradient(rgb(246 198 60 / 0.2), rgb(246 198 60 / 0.05) 70%), var(--sea-800);
+}
+.bg-sq[data-state='empty'] {
+  background: var(--sea-900);
+  box-shadow: inset 0 0 0 1.5px var(--sea-700);
+}
+/* The winning line: a gold edge all the way round. */
+.bg-sq[data-line] {
+  box-shadow: inset 0 0 0 2.5px var(--straw);
+}
+
+.bg-sq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+.bg-sq-n {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--sea-950);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.bg-sq-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.bg-sq-who .slot-art {
+  width: 48px;
+  height: 48px;
+}
+.bg-sq-who .hn-game b {
+  font-size: 15.5px;
+}
+.bg-sq-note {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.bg-sq-result {
+  display: grid;
+  gap: 1px;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.bg-sq-result[data-tone='paid'] {
+  color: var(--straw);
+}
+.bg-sq-result span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.bg-sq-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.bg-sq-form .adm-field {
+  flex: 1;
+  min-width: 0;
+}
+.bg-sq-form .adm-field span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm .bg-sq-form input {
+  text-align: right;
+}
+.bg-sq-form .adm-btn {
+  height: 38px;
+}
+.bg-sq-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bg-sq-tools:empty {
+  display: none;
+}
+.bg-sq-tools .adm-btn {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+/* A long pool scrolls inside its card, so the add form stays in reach. */
+.bg-pool {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+/* A phone has no room for three working columns: the squares stack, in order. */
+@media (max-width: 760px) {
+  .bg-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,182 @@
+/*
+ * The admin's overlays section: for each overlay its link, size and options on
+ * one side and a live preview on the other. Built on the admin's own cards,
+ * buttons and fields (admin.css); only what is new is here.
+ */
+
+.ovs-steps {
+  display: grid;
+  gap: 8px;
+  max-width: 76ch;
+  padding-left: 24px;
+  list-style: decimal;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.ovs-steps li::marker {
+  font-weight: 800;
+  color: var(--straw);
+}
+.ovs-gap {
+  max-width: 76ch;
+  margin-top: 12px;
+}
+
+.ovs-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px 28px;
+}
+.ovs-card[data-wide] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ovs-facts {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.ovs-label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.ovs-url {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.adm .ovs-url code {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 8px 10px 9px;
+  border: 1.5px solid var(--sea-600);
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  user-select: all;
+}
+.ovs-said {
+  flex: none;
+  min-width: 46px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--straw);
+}
+.ovs-said:empty {
+  display: none;
+}
+
+/* What to type into the browser source. */
+.ovs-size {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.ovs-size > div {
+  min-width: 104px;
+  padding: 7px 14px 8px;
+  border: 1.5px solid #000;
+  border-radius: 10px;
+  background: var(--sea-800);
+}
+.ovs-size dt {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.ovs-size dd {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--cream);
+  font-variant-numeric: tabular-nums;
+}
+
+.ovs-options {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.ovs-options .ovs-label {
+  margin-bottom: 0;
+}
+.ovs-options .adm-check {
+  align-items: flex-start;
+  line-height: 1.4;
+}
+.ovs-options .adm-check input {
+  flex: none;
+  margin-top: 1px;
+}
+.ovs-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 14px;
+}
+.ovs-option[data-off] {
+  color: var(--muted);
+}
+.adm .ovs-option input.ovs-num {
+  width: 84px;
+}
+
+/* The preview: a checkerboard stands in for the stream behind the overlay. */
+.ovs-preview {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.ovs-stage {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1.5px solid #000;
+  border-radius: 10px;
+  background:
+    repeating-conic-gradient(#2c3945 0% 25%, #222c36 0% 50%) 0 0 / 22px 22px;
+}
+.ovs-stage iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  border: 0;
+  background: transparent;
+  transform-origin: 0 0;
+  /* It is a picture of the overlay, not a page to click around in. */
+  pointer-events: none;
+}
+.ovs-empty {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 6px 12px 7px;
+  border: 1.5px solid #000;
+  border-radius: 8px;
+  background: var(--sea-850);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--muted);
+  translate: -50% -50%;
+}
+
+@media (max-width: 980px) {
+  .ovs-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

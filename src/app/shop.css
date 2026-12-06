@@ -1,0 +1,692 @@
+/*
+ * The Berry shop: a rewards board on the harbour wall.
+ *
+ * Every item is a printed bill pinned to planks: torn at the edges, hanging a
+ * little crooked from its pin, a picture in a frame, the name, and what it
+ * costs in Berries. A bill straightens when you point at it or tab into it.
+ * Above the board is the purse (what you hold, and how to get more); under it
+ * two ledger pages, your orders and the top earners.
+ *
+ * The page also loads features.css for what every page shares (the page head,
+ * the two-column split, the confirmation dialog).
+ */
+
+/* ------------------------------------------------------------------ purse */
+
+/* What you hold on the left, how to get more on the right: one dark plate. */
+.till {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  width: min(100%, 780px);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-lg);
+  background: var(--sea-850);
+  box-shadow: var(--drop);
+  text-align: left;
+}
+.till-purse {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 26px 16px 14px;
+}
+.till-chest {
+  flex: none;
+  width: 104px;
+  height: auto;
+  margin: -34px 0 -4px;
+  filter: drop-shadow(0 4px 0 rgb(7 22 36 / 0.7));
+}
+.till-count {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.till-count b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 38px;
+  line-height: 1;
+  color: var(--straw);
+  font-variant-numeric: tabular-nums;
+}
+.till-count b .berry {
+  width: 28px;
+}
+.till-count .btn {
+  margin-top: 6px;
+  justify-self: start;
+}
+.till-how {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  padding: 16px 22px;
+  border-left: 2px dashed rgb(255 243 214 / 0.22);
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.till-how h2 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 17px;
+  color: var(--cream);
+}
+.till-how b {
+  font-weight: 700;
+  color: var(--straw);
+  white-space: nowrap;
+}
+.till-how a {
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The stream's rules, side by side under the purse: what it is, what it pays, the small print. */
+.till:has(.till-rules) {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 820px);
+  text-align: center;
+}
+.till:has(.till-rules) .till-purse {
+  justify-content: center;
+  text-align: left;
+}
+.till-how[data-rules] {
+  gap: 12px;
+  padding: 18px 24px 20px;
+  border-top: 2px dashed rgb(255 243 214 / 0.22);
+  border-left: 0;
+}
+.till-rules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 20px;
+  margin-top: 4px;
+}
+.till-rules li + li {
+  padding-left: 20px;
+  border-left: 2px solid var(--sea-700);
+}
+.till-rate {
+  justify-content: center;
+}
+.till-rules h3 {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+}
+.till-rules .till-rate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 1px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+}
+.till-rate .berry {
+  flex: none;
+  width: 19px;
+}
+.till-rate b {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.till-note {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.till-more {
+  font-size: 13.5px;
+}
+
+
+/* ------------------------------------------------------------------ board */
+
+/* Planks with a bolt in each corner. The same wood as the leaderboard's noticeboard. */
+.board {
+  --bolt: #d9c39a 0 3px, var(--ink) 3.5px 6px, transparent 6.5px;
+  padding: 50px 36px 56px;
+  border: var(--line) solid var(--ink);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 20px 20px, var(--bolt)),
+    radial-gradient(circle at calc(100% - 20px) 20px, var(--bolt)),
+    radial-gradient(circle at 20px calc(100% - 20px), var(--bolt)),
+    radial-gradient(circle at calc(100% - 20px) calc(100% - 20px), var(--bolt)),
+    repeating-linear-gradient(0deg, transparent 0 92px, rgb(27 17 9 / 0.45) 92px 95px),
+    linear-gradient(90deg, #8a5328, #7c4a23 50%, #8a5328);
+  box-shadow: var(--drop);
+}
+/* Fixed-width bills, centred: three of them sit in the middle of the board. */
+.bills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 256px));
+  justify-content: center;
+  gap: 48px 38px;
+}
+
+/* ------------------------------------------------------------------- bill */
+
+/*
+ * A bill is three boxes. The outer one hangs from the pin and tilts. Inside it
+ * an ink-coloured sheet and, one line-width in, the paper: both cut to the
+ * same torn outline, which leaves the ink showing as the line round the
+ * paper. The hard drop is a third copy of that outline, in ink, set six pixels
+ * lower. (Not a drop-shadow filter: when this was built, Chrome at twice the
+ * pixel density left some of the text unpainted inside a rotated, filtered box.)
+ */
+.bill {
+  --tilt: -1.7deg;
+  --edge: polygon(
+    0 4px, 6% 1px, 14% 3px, 23% 0, 35% 2px, 47% 0, 59% 3px, 71% 1px, 84% 3px, 94% 0, 100% 3px,
+    calc(100% - 2px) 13%, 100% 26%, calc(100% - 3px) 39%, calc(100% - 1px) 50%, calc(100% - 8px) 51.2%, 100% 52.6%, calc(100% - 2px) 70%, 100% 86%, calc(100% - 3px) 100%,
+    90% calc(100% - 2px), 78% 100%, 64% calc(100% - 3px), 51% calc(100% - 1px), 37% calc(100% - 3px), 24% 100%, 11% calc(100% - 2px), 3px 100%,
+    0 88%, 3px 73%, 1px 60%, 4px 44%, 0 31%, 2px 16%
+  );
+  position: relative;
+  display: flex;
+  min-width: 0;
+  rotate: var(--tilt);
+  transform-origin: 50% 6px;
+  transition: rotate 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.bill:nth-child(4n + 2) {
+  --tilt: 1.3deg;
+}
+.bill:nth-child(4n + 3) {
+  --tilt: -0.8deg;
+}
+.bill:nth-child(4n) {
+  --tilt: 2deg;
+}
+/* A second and a third way to be torn, so neighbours do not match. */
+.bill:nth-child(3n + 2) {
+  --edge: polygon(
+    2px 2px, 9% 4px, 19% 1px, 30% 3px, 44% 0, 56% 2px, 68% 0, 79% 3px, 91% 1px, calc(100% - 2px) 4px,
+    100% 11%, calc(100% - 3px) 27%, 100% 42%, calc(100% - 2px) 58%, 100% 74%, calc(100% - 3px) calc(100% - 26px), calc(100% - 22px) calc(100% - 2px),
+    82% 100%, 69% calc(100% - 3px), 55% 100%, 41% calc(100% - 2px), 27% calc(100% - 4px), 13% calc(100% - 1px), 0 calc(100% - 3px),
+    3px 84%, 0 69%, 2px 55%, 0 40%, 4px 25%, 1px 12%
+  );
+}
+.bill:nth-child(3n) {
+  --edge: polygon(
+    0 2px, 8% 4px, 18% 1px, 29% 3px, 41% 1px, 52% 4px, 66% 0, 77% 2px, 88% 0, 100% 2px,
+    calc(100% - 3px) 15%, calc(100% - 1px) 30%, calc(100% - 4px) 46%, 100% 61%, calc(100% - 2px) 77%, 100% 91%, calc(100% - 2px) 100%,
+    88% calc(100% - 3px), 75% calc(100% - 1px), 61% calc(100% - 4px), 48% 100%, 34% calc(100% - 2px), 20% 100%, 7% calc(100% - 3px), 2px calc(100% - 1px),
+    0 85%, 2px 71%, 0 63.5%, 9px 62.3%, 1px 61%, 3px 45%, 0 29%, 3px 14%
+  );
+}
+.bill:focus-within {
+  rotate: 0deg;
+}
+@media (hover: hover) {
+  .bill:hover {
+    rotate: 0deg;
+  }
+}
+
+.bill::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--ink);
+  clip-path: var(--edge);
+  translate: 0 6px;
+}
+
+/* The pin it hangs from. */
+.bill-pin {
+  position: absolute;
+  z-index: 1;
+  top: -6px;
+  left: 50%;
+  width: 19px;
+  height: 19px;
+  margin-left: -9.5px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 36% 32%, #ffb3a6 0 2.2px, transparent 2.8px),
+    var(--red);
+  box-shadow: 0 2.5px 0 rgb(27 17 9 / 0.5);
+}
+
+.bill-sheet {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  padding: var(--line);
+  background: var(--ink);
+  clip-path: var(--edge);
+}
+/* Weathered paper: a speckle of grain, stains where the damp got in, and a
+   fold across the middle from the day it was carried in a pocket. */
+.bill-paper {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .28 0 0 0 0 .1 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 26px 16px 13px;
+  background:
+    var(--grain),
+    linear-gradient(transparent calc(57% - 1px), rgb(122 84 36 / 0.16) 57%, rgb(255 250 232 / 0.5) calc(57% + 1.5px), transparent calc(57% + 3px)),
+    radial-gradient(96px 62px at 6% 98%, rgb(150 98 40 / 0.32), transparent 72%),
+    radial-gradient(74px 52px at 97% 3%, rgb(150 98 40 / 0.26), transparent 72%),
+    radial-gradient(46px 80px at 101% 64%, rgb(150 98 40 / 0.18), transparent 72%),
+    linear-gradient(#f9edcd, var(--paper) 42%, #efdbac);
+  clip-path: var(--edge);
+  text-align: center;
+  color: var(--on-paper);
+}
+
+/* The headline every bill is printed with, a thick and a thin rule either side. */
+.bill-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  font-family: var(--font-display), sans-serif;
+  font-size: 21px;
+  line-height: 1;
+}
+.bill-head::before,
+.bill-head::after {
+  content: '';
+  flex: 1;
+  height: 8px;
+  border-top: 3px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+}
+
+/* The picture: the item's art on a sunburst, in a printed frame. */
+.bill-picture {
+  position: relative;
+  width: 100%;
+  margin-top: 12px;
+}
+.bill-portrait {
+  display: grid;
+  /* One cell of a stated size, so the picture's max-height has something to be a share of. */
+  grid-template: 100% / 100%;
+  place-items: center;
+  height: 150px;
+  border: var(--line) solid var(--on-paper);
+  background:
+    repeating-conic-gradient(from 0deg at 50% 62%, rgb(255 255 255 / 0.22) 0 9deg, transparent 9deg 18deg),
+    var(--straw);
+  overflow: hidden;
+}
+.bill-portrait img {
+  width: auto;
+  max-width: 80%;
+  height: auto;
+  max-height: 84%;
+  filter: drop-shadow(0 4px 0 rgb(27 17 9 / 0.35));
+}
+/* An admin's own picture fills the frame as far as it can without being cropped. */
+.bill-portrait img.bill-photo {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+  filter: none;
+}
+
+.bill-name {
+  margin-top: 13px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.bill-blurb {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--on-paper-muted);
+  text-wrap: balance;
+}
+
+/* The foot sits at the bottom of the sheet, so prices and buttons line up along a row. */
+.bill-foot {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 14px;
+}
+.bill-price {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 7px;
+  padding-top: 11px;
+  border-top: 2px dashed rgb(43 26 14 / 0.42);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--on-paper-muted);
+}
+.bill-price .berry {
+  align-self: center;
+  width: 26px;
+}
+.bill-price b {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 31px;
+  line-height: 1;
+  color: var(--on-paper);
+  font-variant-numeric: tabular-nums;
+}
+/* The bill's own button only: the confirmation dialog it opens has buttons too. */
+.bill-foot > .btn {
+  width: 100%;
+  height: 42px;
+  margin-top: 11px;
+}
+.bill .sheet-dialog-actions {
+  justify-content: center;
+}
+.bill-small {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 10px;
+  margin-top: 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--on-paper-muted);
+}
+.bill-small > :only-child {
+  margin-inline: auto;
+}
+
+/* Sold out: the picture loses its colour and a rubber stamp goes across it. */
+.bill[data-state='soldout'] .bill-portrait {
+  background: #d9c79c;
+}
+.bill[data-state='soldout'] .bill-portrait img {
+  filter: grayscale(1) contrast(0.85) opacity(0.6);
+}
+.bill[data-state='soldout'] .bill-price b {
+  color: var(--on-paper-muted);
+}
+.bill-stamp {
+  /* Ink that did not take everywhere: the stamp is worn through in specks. */
+  --worn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.4 2.5'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23w)'/%3E%3C/svg%3E");
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 3px 16px 7px;
+  border: 4px solid var(--red-lo);
+  border-radius: 9px;
+  outline: 2px solid var(--red-lo);
+  outline-offset: 3px;
+  background: rgb(246 231 195 / 0.82);
+  font-family: var(--font-display), sans-serif;
+  font-size: 36px;
+  line-height: 1.1;
+  color: var(--red-lo);
+  white-space: nowrap;
+  translate: -50% -50%;
+  rotate: -12deg;
+  -webkit-mask-image: var(--worn);
+  mask-image: var(--worn);
+}
+
+/* Nothing in the shop: one notice on the board, with no price on it. */
+.bill--notice .bill-paper {
+  padding-bottom: 22px;
+}
+
+/* ---------------------------------------------------------- ledger pages */
+
+.shop-lists .split-title {
+  margin-bottom: 6px;
+}
+.shop-lists .split-note {
+  margin-bottom: 18px;
+  font-size: 14.5px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* One sheet for a whole list, a ruled line between its rows. */
+.page-sheet {
+  padding: 4px 18px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-lg);
+  background: var(--paper);
+  box-shadow: var(--drop);
+  color: var(--on-paper);
+  overflow: hidden;
+  counter-reset: place;
+}
+.page-sheet > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  margin-inline: -18px;
+  padding: 10px 18px;
+}
+.page-sheet > li + li {
+  background: linear-gradient(90deg, transparent 18px, rgb(43 26 14 / 0.26) 18px calc(100% - 18px), transparent calc(100% - 18px)) top / 100% 2px no-repeat;
+}
+.page-sheet > li[data-mine] {
+  background-color: rgb(246 198 60 / 0.5);
+}
+.page-sheet-empty {
+  padding: 30px 6px;
+  font-size: 15px;
+  text-align: center;
+  color: var(--on-paper-muted);
+  text-wrap: balance;
+}
+.row-main {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+.row-main b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  font-size: 13px;
+  color: var(--on-paper-muted);
+}
+.row-side {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  flex: none;
+  font-size: 13px;
+  color: var(--on-paper-muted);
+}
+.row-berries {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display), sans-serif;
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--on-paper);
+  font-variant-numeric: tabular-nums;
+}
+.row-berries .berry {
+  width: 17px;
+}
+.row-side .text-button {
+  min-height: 28px;
+  padding: 2px 0;
+  color: var(--on-paper);
+}
+
+/* Where an order has got to, stamped beside it. */
+.order-status {
+  padding: 0 8px 1px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--straw);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.order-status[data-status='approved'] {
+  background: var(--sea-700);
+  color: #fff;
+}
+.order-status[data-status='rejected'] {
+  background: var(--red);
+  color: #fff;
+}
+.order-status[data-status='cancelled'] {
+  border-style: dashed;
+  border-color: var(--on-paper-muted);
+  background: none;
+  color: var(--on-paper-muted);
+}
+.page-sheet > li[data-status='rejected'] .row-berries,
+.page-sheet > li[data-status='cancelled'] .row-berries {
+  color: var(--on-paper-muted);
+}
+
+/* Top earners: the place, who, and what they have earned. */
+.page-sheet--ranked > li::before {
+  content: counter(place);
+  counter-increment: place;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 30px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ink);
+  font-family: var(--font-display), sans-serif;
+  font-size: 14px;
+  color: var(--cream);
+}
+/* Gold, silver and bronze, as on the leaderboard. */
+.page-sheet--ranked > li:nth-child(1)::before {
+  background: #f6c63c;
+  color: var(--ink);
+}
+.page-sheet--ranked > li:nth-child(2)::before {
+  background: #cfdbe5;
+  color: var(--ink);
+}
+.page-sheet--ranked > li:nth-child(3)::before {
+  background: #e3a27a;
+  color: var(--ink);
+}
+.page-sheet--ranked .row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.row-you {
+  flex: none;
+  padding: 0 7px 1px;
+  border-radius: 6px;
+  background: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cream);
+}
+
+/* The site's focus ring is straw yellow, which is lost on parchment: ink here. */
+.bill :focus-visible,
+.page-sheet :focus-visible {
+  outline-color: var(--ink);
+}
+
+/* ------------------------------------------------------------- responsive */
+
+@media (max-width: 760px) {
+  .till {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, 440px);
+    margin-top: 14px;
+    text-align: center;
+  }
+  .till-purse {
+    justify-content: center;
+    padding: 12px 18px 14px;
+    text-align: left;
+  }
+  .till-how {
+    padding: 14px 18px 16px;
+    border-top: 2px dashed rgb(255 243 214 / 0.22);
+    border-left: 0;
+  }
+  .till:has(.till-rules) {
+    width: min(100%, 440px);
+  }
+  .till-rules {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .till-rules li + li {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .board {
+    padding: 38px 16px 44px;
+  }
+  .bills {
+    grid-template-columns: minmax(0, 276px);
+    gap: 40px;
+  }
+  .till-chest {
+    width: 88px;
+  }
+  .till-count b {
+    font-size: 34px;
+  }
+  .page-sheet {
+    padding-inline: 14px;
+  }
+  .page-sheet > li {
+    margin-inline: -14px;
+    padding-inline: 14px;
+  }
+  .page-sheet > li + li {
+    background-image: linear-gradient(90deg, transparent 14px, rgb(43 26 14 / 0.26) 14px calc(100% - 14px), transparent calc(100% - 14px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bill {
+    transition: none;
+  }
+}

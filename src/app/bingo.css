@@ -1,0 +1,429 @@
+/*
+ * Slot bingo: the 3×3 board and the pool under it. The page's head and the
+ * bar of figures come from features.css and stream.css.
+ *
+ * A square is a small sheet of parchment. Paid turns it straw yellow and
+ * stamps it; the winning line gets a red edge, steps forward, and a rope is
+ * run through its three squares while the rest of the board steps back.
+ */
+
+.bingo-frame {
+  --gap: 14px;
+  margin: 20px auto 0;
+  padding: 30px 22px 24px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-lg);
+  background: var(--sea-850);
+  box-shadow: var(--drop);
+}
+.bingo-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--gap);
+}
+
+/* ----------------------------------------------------------------- square */
+
+.bingo-sq {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 22px 12px 14px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--paper);
+  box-shadow: var(--drop-sm);
+  text-align: center;
+  color: var(--on-paper);
+}
+/* The square's number, on a tab over its top edge. */
+.bingo-sq-n {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  min-width: 28px;
+  padding: 2px 8px 3px;
+  border-radius: 8px;
+  background: var(--ink);
+  font-family: var(--font-display), sans-serif;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--cream);
+  translate: -50% -55%;
+}
+.bingo-sq-art {
+  position: relative;
+  flex: none;
+  margin-bottom: 8px;
+}
+.bingo-sq-art .slot-art {
+  width: 84px;
+  height: 84px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2.5px var(--ink);
+  font-size: 30px;
+}
+.bingo-sq-name,
+.bingo-sq-slot {
+  max-width: 100%;
+  overflow: hidden;
+}
+.bingo-sq-name {
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Two lines for a long title, then it is cut. */
+.bingo-sq-slot {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.bingo-sq-slot {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--on-paper-muted);
+}
+/* A square with nothing to say yet has no foot: the name and the slot are enough. */
+.bingo-sq-foot:empty {
+  display: none;
+}
+.bingo-sq-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 6px;
+  min-height: 30px;
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--on-paper-muted);
+}
+.bingo-sq-x {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--on-paper);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Paid: straw yellow, and a stamp across the corner of the art. */
+.bingo-sq[data-state='paid'] {
+  background: var(--straw);
+}
+.bingo-sq[data-state='paid'] .bingo-sq-slot,
+.bingo-sq[data-state='paid'] .bingo-sq-foot {
+  color: rgb(27 17 9 / 0.72);
+}
+.bingo-stamp {
+  position: absolute;
+  top: 64%;
+  left: 50%;
+  padding: 1px 9px 3px;
+  border: 2.5px solid var(--ink);
+  border-radius: 8px;
+  background: var(--red);
+  box-shadow: 0 3px 0 var(--ink);
+  font-family: var(--font-display), sans-serif;
+  font-size: 16px;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: #fff;
+  white-space: nowrap;
+  translate: -50% -50%;
+  rotate: -9deg;
+}
+
+/* The square whose bonus is played next. */
+.bingo-sq[data-state='next'] {
+  box-shadow:
+    0 0 0 4px var(--red),
+    0 8px 0 2px var(--ink);
+}
+.bingo-sq[data-state='next'] .bingo-sq-n {
+  background: var(--red);
+  color: #fff;
+}
+
+/* Missed, and nobody waiting to take it. */
+.bingo-sq[data-state='missed'] {
+  background: var(--paper-2);
+}
+.bingo-sq[data-state='missed'] .slot-art {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+.bingo-sq[data-state='missed'] .bingo-sq-x {
+  color: var(--red-lo);
+}
+
+/* Nobody on it. */
+.bingo-sq[data-state='empty'] {
+  justify-content: center;
+  min-height: 190px;
+  border-style: dashed;
+  border-color: var(--sea-600);
+  background: var(--sea-900);
+  box-shadow: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.bingo-sq[data-state='empty'] .bingo-sq-n {
+  background: var(--sea-600);
+  color: var(--text);
+}
+.bingo-sq-blank {
+  font-family: var(--font-display), sans-serif;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--sea-600);
+}
+
+/* ------------------------------------------------------------ winning line */
+
+.bingo-board[data-line] .bingo-sq:not([data-line]) {
+  opacity: 0.68;
+  box-shadow: none;
+}
+.bingo-sq[data-line] {
+  z-index: 2;
+  box-shadow:
+    0 0 0 5px var(--red),
+    0 9px 0 4px var(--ink);
+  translate: 0 -3px;
+}
+.bingo-sq[data-line] .bingo-sq-n {
+  background: var(--red);
+  color: #fff;
+}
+
+/* The rope through the line: behind the squares, showing in the gaps and at both ends. */
+.bingo-board[data-line]::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--red);
+  pointer-events: none;
+}
+.bingo-board[data-line^='r']::before {
+  top: calc((100% - 2 * var(--gap)) / 6 + var(--at) * (100% + var(--gap)) / 3);
+  left: -12px;
+  right: -12px;
+  height: 16px;
+  translate: 0 -50%;
+}
+.bingo-board[data-line^='c']::before {
+  left: calc((100% - 2 * var(--gap)) / 6 + var(--at) * (100% + var(--gap)) / 3);
+  top: -12px;
+  bottom: -12px;
+  width: 16px;
+  translate: -50% 0;
+}
+.bingo-board[data-line='r0'],
+.bingo-board[data-line='c0'] {
+  --at: 0;
+}
+.bingo-board[data-line='r1'],
+.bingo-board[data-line='c1'] {
+  --at: 1;
+}
+.bingo-board[data-line='r2'],
+.bingo-board[data-line='c2'] {
+  --at: 2;
+}
+/* A diagonal runs corner to corner whatever shape the board is, its ends tucked under the corner squares. */
+.bingo-board[data-line^='d']::before {
+  inset: 12px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(
+    var(--dir),
+    transparent calc(50% - 8px),
+    var(--ink) calc(50% - 8px) calc(50% - 5px),
+    var(--red) calc(50% - 5px) calc(50% + 5px),
+    var(--ink) calc(50% + 5px) calc(50% + 8px),
+    transparent calc(50% + 8px)
+  );
+}
+.bingo-board[data-line='d0'] {
+  --dir: to top right;
+}
+.bingo-board[data-line='d1'] {
+  --dir: to bottom right;
+}
+
+/* The result, said in one line over the board. */
+.bingo-call {
+  max-width: 800px;
+  margin: 18px auto 0;
+  padding: 12px 18px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--straw);
+  box-shadow: var(--drop-sm);
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.bingo-call b {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 20px;
+  margin-right: 6px;
+}
+.bingo-call[data-plain] {
+  background: var(--sea-800);
+  color: var(--muted);
+}
+.bingo-call .berry {
+  display: inline-block;
+  width: 17px;
+  margin-right: 4px;
+  vertical-align: -3px;
+}
+
+/* --------------------------------------------------- entering, and the pool */
+
+/* Entering is the foot of the board's own panel: one thing to press, or one field. */
+.bingo-foot {
+  display: grid;
+  justify-items: center;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 2px dashed var(--sea-600);
+  text-align: center;
+}
+.bingo-foot .quiet b {
+  color: var(--cream);
+}
+.bingo-foot .inline-form {
+  width: 100%;
+}
+
+.bingo-pool {
+  margin-top: 0;
+}
+.bingo-pool li[data-mine] {
+  border-color: var(--ink);
+  background: var(--straw);
+  box-shadow: none;
+  color: var(--ink);
+}
+.bingo-pool li[data-mine] i {
+  color: rgb(27 17 9 / 0.72);
+}
+.bingo-pool .slot-art {
+  width: 36px;
+  height: 36px;
+}
+.bingo-more {
+  margin-top: 14px;
+}
+
+/* ------------------------------------------------------------- responsive */
+
+/* On a phone the board stays three across: everything in a square gets smaller instead. */
+@media (max-width: 640px) {
+  .bingo-frame {
+    --gap: 8px;
+    padding: 20px 8px 14px;
+  }
+  .bingo-foot {
+    margin-top: 16px;
+    padding-top: 14px;
+  }
+  .bingo-sq {
+    padding: 15px 4px 8px;
+    border-radius: 10px;
+  }
+  .bingo-sq-n {
+    min-width: 22px;
+    padding: 1px 6px 2px;
+    font-size: 11px;
+  }
+  .bingo-sq-art {
+    margin-bottom: 5px;
+  }
+  .bingo-sq-art .slot-art {
+    width: 50px;
+    height: 50px;
+    border-radius: 9px;
+    box-shadow: 0 0 0 2px var(--ink);
+    font-size: 20px;
+  }
+  .bingo-sq-name {
+    font-size: 12.5px;
+  }
+  .bingo-sq-slot {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  .bingo-sq-foot {
+    min-height: 22px;
+    padding-top: 5px;
+    font-size: 11px;
+  }
+  .bingo-sq-foot .tagchip {
+    padding: 0 5px 1px;
+    font-size: 10.5px;
+  }
+  .bingo-sq-x {
+    font-size: 15px;
+  }
+  .bingo-stamp {
+    padding: 0 6px 2px;
+    border-width: 2px;
+    border-radius: 6px;
+    box-shadow: 0 2px 0 var(--ink);
+    font-size: 11.5px;
+  }
+  .bingo-sq[data-state='next'] {
+    box-shadow:
+      0 0 0 3px var(--red),
+      0 6px 0 1px var(--ink);
+  }
+  .bingo-sq[data-line] {
+    box-shadow:
+      0 0 0 3px var(--red),
+      0 6px 0 2px var(--ink);
+    translate: 0 -2px;
+  }
+  .bingo-sq[data-state='empty'] {
+    min-height: 132px;
+    font-size: 11.5px;
+  }
+  .bingo-sq-blank {
+    font-size: 24px;
+  }
+  .bingo-board[data-line^='r']::before {
+    left: -6px;
+    right: -6px;
+    height: 12px;
+  }
+  .bingo-board[data-line^='c']::before {
+    top: -6px;
+    bottom: -6px;
+    width: 12px;
+  }
+  .bingo-call {
+    font-size: 15px;
+  }
+}

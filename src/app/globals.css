@@ -1,0 +1,927 @@
+/*
+ * The look: a bright day at sea, drawn the way a manga page is. Deep-water blue
+ * for the page, straw yellow and one red for everything that matters, and
+ * parchment for anything you are meant to read.
+ *
+ * Shape: a thick ink outline round everything and a hard drop straight down
+ * (never a blur, never a glow). A box on this site is a sheet of parchment
+ * with an ink line round it.
+ */
+
+:root {
+  --ink: #1b1109;
+
+  --sea-950: #071624;
+  --sea-900: #0b2036;
+  --sea-850: #0e2942;
+  --sea-800: #123351;
+  --sea-750: #173e61;
+  --sea-700: #1d4b74;
+  --sea-600: #2a6498;
+
+  --straw: #f6c63c;
+  --straw-hi: #ffe07a;
+  --straw-lo: #c58a10;
+
+  --red: #e23b2c;
+  --red-hi: #ff5f47;
+  --red-lo: #a32216;
+
+  /* Parchment: what a poster is printed on, and the text that goes on it. */
+  --paper: #f6e7c3;
+  --paper-2: #ecd7a6;
+  --on-paper: #2b1a0e;
+  --on-paper-muted: #7a5f3c;
+
+  /* Text on the blue page itself. */
+  --text: #eef6fb;
+  --muted: #a3bccd;
+  --cream: #fff3d6;
+
+  /* The line and the drop every sheet shares. */
+  --line: 3px;
+  --drop: 0 6px 0 var(--ink);
+  --drop-sm: 0 4px 0 var(--ink);
+  --r: 12px;
+  --r-lg: 18px;
+  --header-h: 72px;
+
+  /* The floor every page stands on: seigaiha, the overlapping-wave pattern,
+     a shade lighter than the water. Low enough to be felt more than seen. */
+  --floor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Cdefs%3E%3Cg id='s' fill='%230b2036' stroke='%23fff' stroke-opacity='.05' stroke-width='1.5'%3E%3Ccircle r='39'/%3E%3Ccircle r='27'/%3E%3Ccircle r='15'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23s' x='40'/%3E%3Cuse href='%23s' y='20'/%3E%3Cuse href='%23s' x='80' y='20'/%3E%3Cuse href='%23s' x='40' y='40'/%3E%3Cuse href='%23s' y='60'/%3E%3Cuse href='%23s' x='80' y='60'/%3E%3C/svg%3E");
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--sea-900);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-h) + 16px);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background:
+    var(--floor) center top / 80px 40px,
+    var(--sea-900);
+  color: var(--text);
+  font-family: var(--font-text), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  flex: 1;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+img,
+svg {
+  display: block;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--straw);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* The lettering: cream, outlined and dropped in ink. */
+.lettering,
+.center-head h2 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--cream);
+  -webkit-text-stroke: 0.16em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.1em 0 var(--ink);
+}
+
+/* ---------------------------------------------------------------- header */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: var(--header-h);
+  background: var(--sea-850);
+  border-bottom: var(--line) solid var(--ink);
+}
+/* Brand on the left, the way in on the right, and the nav dead centre between
+   them: the two outer columns are equal, whatever is in them. */
+.header-inner {
+  height: 100%;
+  display: grid;
+  /* A side column never shrinks under what is in it, so the nav can never
+     slide beneath the buttons. */
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+/* The bar is a little wider than the page under it. */
+.header .wrap {
+  max-width: 1320px;
+}
+.header-cta {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Who is signed in: their Kick picture and their Berries. */
+.account-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px 0 5px;
+  border: 1.5px solid #000;
+  border-radius: 10px;
+  background: var(--sea-750);
+  box-shadow:
+    inset 0 2px 0 #2c5d88,
+    inset 0 -2px 0 var(--sea-900);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.account-chip .avatar {
+  width: 32px;
+  height: 32px;
+}
+.account-berries {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--straw);
+  font-variant-numeric: tabular-nums;
+}
+.account-wait {
+  width: 96px;
+  height: 44px;
+}
+
+.avatar {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--straw);
+}
+.avatar--letter {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display), sans-serif;
+  font-size: 14px;
+  color: var(--ink);
+}
+.avatar--big {
+  width: 76px;
+  height: 76px;
+  border-width: var(--line);
+  font-size: 30px;
+}
+/* The coin, at the size of the figure beside it. */
+.berry {
+  flex: none;
+  width: 16px;
+  height: auto;
+}
+
+/* A Kick login did not go through: one line under the header, said once. */
+.auth-error {
+  position: fixed;
+  top: calc(var(--header-h) + 12px);
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 9px 10px 9px 16px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--red);
+  box-shadow: var(--drop-sm);
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  translate: -50% 0;
+}
+.auth-error button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.25);
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* The menu button: only where the nav no longer fits in the bar. */
+.nav-toggle {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid #000;
+  border-radius: 10px;
+  background: var(--sea-700);
+  box-shadow:
+    inset 0 2px 0 #3a6f9e,
+    inset 0 -2px 0 var(--sea-900);
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+}
+.nav-toggle-bars {
+  width: 16px;
+  height: 12px;
+  border-block: 2px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+}
+
+.brand,
+.footer-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-mark {
+  flex: none;
+  width: 52px;
+  height: auto;
+}
+.brand span,
+.footer-logo span {
+  font-family: var(--font-display), sans-serif;
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--cream);
+  -webkit-text-stroke: 4px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+.nav {
+  display: flex;
+  gap: 4px;
+}
+.nav a,
+.nav-group-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 13px;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background: none;
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  color: var(--muted);
+  transition: color 0.15s;
+}
+.nav a:hover,
+.nav-group-btn:hover,
+.nav-group[data-open='true'] .nav-group-btn {
+  color: var(--cream);
+}
+.nav a[aria-current='page'],
+.nav-group-btn[data-current] {
+  border-color: #000;
+  background: var(--sea-700);
+  box-shadow:
+    inset 0 2px 0 #3a6f9e,
+    inset 0 -2px 0 var(--sea-900);
+  color: #fff;
+}
+
+/* "Battles" in the bar: the games played from chat, in a menu under it. It
+   opens on hover, on focus and on a press. */
+.nav-group {
+  position: relative;
+}
+.nav-group-btn svg {
+  flex: none;
+  transition: rotate 0.15s;
+}
+.nav-group[data-open='true'] .nav-group-btn svg {
+  rotate: 180deg;
+}
+.nav-menu {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: 5;
+  display: none;
+  /* The gap under the button is part of the menu, so the pointer can cross it. */
+  padding-top: 12px;
+  translate: -50% 0;
+}
+.nav-group[data-open='true'] .nav-menu,
+.nav-group:focus-within .nav-menu {
+  display: block;
+}
+@media (hover: hover) {
+  .nav-group:hover .nav-menu {
+    display: block;
+  }
+}
+.nav-menu-panel {
+  display: grid;
+  gap: 2px;
+  min-width: 210px;
+  padding: 8px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--sea-850);
+  box-shadow: var(--drop-sm);
+}
+.nav-menu-panel a {
+  height: 42px;
+}
+
+/* --------------------------------------------------------------- buttons */
+
+/*
+ * A button is built in layers, back to front: a dark socket it sits in, a
+ * black hairline, a darker lip along the bottom, and the lit face on top.
+ * Hovering lifts the face off the lip; pressing pushes it down onto it. The
+ * lettering is heavy white capitals with a hard shadow in the colour of the lip.
+ */
+.btn {
+  --lip-h: 4px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 52px;
+  padding: 0 22px var(--lip-h);
+  overflow: hidden;
+  border: 1.5px solid #000;
+  border-radius: 11px;
+  background: var(--face);
+  box-shadow:
+    inset 0 2px 0 var(--hi),
+    inset 0 calc(var(--lip-h) * -1) 0 var(--lip),
+    0 0 0 4px rgb(0 0 0 / 0.2);
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 2px 0 var(--lip);
+  white-space: nowrap;
+  transition:
+    padding 0.2s cubic-bezier(0.34, 1.4, 0.64, 1),
+    box-shadow 0.2s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+/* Light falling on the top of the face: fades in as the button lifts. */
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(255 255 255 / 0.26), transparent 72%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+.btn:hover::before {
+  opacity: 1;
+}
+.btn:hover {
+  --lip-h: 7px;
+}
+.btn:active {
+  --lip-h: 1px;
+}
+.btn svg {
+  position: relative;
+  filter: drop-shadow(0 2px 0 var(--lip));
+}
+.btn-small {
+  height: 44px;
+  padding-inline: 16px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.btn-primary {
+  --face: linear-gradient(#ff6149, #dd3525);
+  --hi: #ffa797;
+  --lip: #8f1c11;
+}
+.btn-dark {
+  --face: var(--sea-700);
+  --hi: #3a6f9e;
+  --lip: var(--sea-950);
+}
+/* Kick's own green, for the one button that sends you to Kick. */
+.btn-kick {
+  --face: linear-gradient(#6dff3a, #45d60f);
+  --hi: #c2ffab;
+  --lip: #1f7a00;
+  color: #06140a;
+  text-shadow: none;
+}
+.btn-kick svg {
+  width: 15px;
+  height: 15px;
+  filter: none;
+}
+.btn:disabled {
+  --lip-h: 2px;
+  opacity: 0.6;
+  cursor: default;
+}
+.btn:disabled::before {
+  opacity: 0;
+}
+
+/* The Roobet wordmark, turned white to sit with the lettering. */
+.btn-roobet {
+  position: relative;
+  width: 84px;
+  height: auto;
+  filter: brightness(0) invert(1) drop-shadow(0 2px 0 var(--lip));
+}
+.btn-small .btn-roobet {
+  width: 72px;
+}
+
+/* The code: a gold pill, a touch askew. Click to copy. */
+.code-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px 3px;
+  border: 1.5px solid #000;
+  border-radius: 8px;
+  background:
+    linear-gradient(115deg, transparent 0 30%, rgb(255 255 255 / 0.3) 30% 62%, transparent 62%),
+    var(--straw);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.55),
+    inset 0 -3px 0 var(--straw-lo);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink);
+  rotate: -3deg;
+  transition: translate 0.2s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.code-pill:hover {
+  translate: 0 -2px;
+}
+.code-pill:active {
+  translate: 0 1px;
+}
+.code-pill svg {
+  width: 15px;
+  height: 15px;
+}
+.code-pill-state {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  padding: 5px 10px;
+  border: 1.5px solid #000;
+  border-radius: 8px;
+  background: var(--sea-700);
+  font-size: 12px;
+  color: #fff;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.code-pill-state:empty {
+  display: none;
+}
+
+/* A fact, as a plaque: an icon, and the figure in gold. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 15px 2px;
+  border: 1.5px solid #000;
+  border-radius: 10px;
+  background: var(--sea-750);
+  box-shadow:
+    inset 0 2px 0 #2c5d88,
+    inset 0 -2px 0 var(--sea-900);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+  color: #fff;
+  white-space: nowrap;
+}
+.chip svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--straw);
+}
+.chip b {
+  font-weight: 800;
+  color: var(--straw);
+}
+
+/* ------------------------------------------------------------- countdown */
+
+.countdown {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 22px;
+  font-weight: 500;
+  font-size: 20px;
+  color: var(--muted);
+}
+.countdown-cell {
+  display: inline-flex;
+  gap: 8px;
+  white-space: nowrap;
+}
+.countdown b {
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----------------------------------------------------------------- loops */
+
+/* A moving scene filling its box: the still underneath, the film over it once
+   it plays (see Loop.tsx). --focus says which part to keep when it is cropped. */
+.loop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.loop img,
+.loop video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--focus, 50% 50%);
+}
+.loop video {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.loop video.is-playing {
+  opacity: 1;
+}
+
+/* -------------------------------------------------------- section heads */
+
+.section {
+  padding-top: 104px;
+}
+.section:last-of-type {
+  padding-bottom: 112px;
+}
+
+.center-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 48px;
+  text-align: center;
+}
+.center-head h2 {
+  font-size: clamp(30px, 5.2vw, 46px);
+  line-height: 1.15;
+}
+.center-head p {
+  max-width: 56ch;
+  text-wrap: balance;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- footer */
+
+.footer {
+  position: relative;
+  margin-top: 8px;
+  padding: 24px 24px 0;
+  border-top: var(--line) solid var(--ink);
+  background: var(--red);
+  box-shadow: inset 0 6px 0 var(--red-lo);
+}
+.footer-card {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 28px 24px;
+  border: var(--line) solid var(--ink);
+  border-bottom: 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--sea-850);
+}
+.footer-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 72px;
+  align-items: flex-start;
+}
+.footer-brand {
+  flex: 1 1 380px;
+}
+.footer-logo .brand-mark {
+  width: 62px;
+}
+.footer-logo span {
+  font-size: 30px;
+}
+.footer-marks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.footer-marks a {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+.footer-aware {
+  width: auto;
+  height: 20px;
+  /* The supplied mark is mid-grey, made for a light page. */
+  filter: brightness(0) invert(1);
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+.footer-marks a:hover .footer-aware {
+  opacity: 1;
+}
+.footer-age {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.footer-note {
+  max-width: 460px;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.footer-note strong {
+  font-weight: 700;
+  color: var(--straw);
+}
+
+.footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 18px;
+}
+.footer-col-title {
+  margin: 0 0 4px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: normal;
+  letter-spacing: 0.02em;
+  color: var(--straw);
+}
+.footer-col a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text);
+  transition: color 0.15s;
+}
+.footer-col a:hover {
+  color: var(--straw);
+}
+.footer-col svg {
+  width: 14px;
+  height: 14px;
+  transition: color 0.15s;
+}
+.footer-col a:hover svg {
+  color: var(--brand, var(--straw));
+}
+
+.footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 2px dashed rgb(255 243 214 / 0.16);
+}
+.footer-copyright {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.footer-responsible {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------ responsive */
+
+/* The links, an account and a button no longer fit in one bar: the links
+   move into a panel that drops from the header when Menu is pressed. There the
+   games are listed with the rest, with no menu of their own. */
+@media (max-width: 1240px) {
+  .header-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  /* Three classes, to outrank the rules that open the menu on hover and focus. */
+  .nav .nav-group,
+  .nav .nav-group .nav-menu,
+  .nav .nav-group .nav-menu-panel {
+    display: contents;
+  }
+  .nav .nav-group-btn {
+    display: none;
+  }
+  .nav-toggle {
+    display: inline-flex;
+  }
+  .nav {
+    position: absolute;
+    top: var(--header-h);
+    left: 0;
+    right: 0;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 16px 16px;
+    border-bottom: var(--line) solid var(--ink);
+    background: var(--sea-850);
+  }
+  .nav[data-open='true'] {
+    display: flex;
+  }
+  .nav a {
+    height: 46px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav-toggle-label {
+    display: none;
+  }
+  .account-chip {
+    padding-right: 10px;
+  }
+  .header-cta {
+    gap: 8px;
+  }
+  :root {
+    --header-h: 64px;
+    --r-lg: 14px;
+  }
+  .wrap {
+    padding: 0 16px;
+  }
+  .header-inner {
+    gap: 10px;
+  }
+  .brand span {
+    display: none;
+  }
+  .brand-mark {
+    width: 46px;
+  }
+  .nav a {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  /* No room for the wordmark beside the nav: the button is the verb alone. */
+  .header-cta .btn {
+    padding-inline: 12px;
+  }
+  .header-cta .btn-roobet {
+    display: none;
+  }
+  .section {
+    padding-top: 80px;
+  }
+  .section:last-of-type {
+    padding-bottom: 80px;
+  }
+  .center-head {
+    margin-bottom: 40px;
+  }
+  .countdown {
+    gap: 4px 14px;
+    font-size: 15px;
+  }
+  .countdown-cell {
+    gap: 6px;
+  }
+  .footer {
+    padding: 20px 16px 0;
+  }
+  .footer-card {
+    padding: 22px 18px 18px;
+    border-radius: 22px 22px 0 0;
+  }
+  .footer-top {
+    gap: 24px 48px;
+  }
+  .footer-col {
+    gap: 2px;
+    padding-top: 0;
+  }
+  .footer-col a {
+    min-height: 32px;
+  }
+  .footer-legal {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

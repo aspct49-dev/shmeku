@@ -1,0 +1,155 @@
+/*
+ * The privacy note: one short plaque, then one long sheet of parchment.
+ * Headings sit on the centre line like the rest of the site; the sentences
+ * under them are set left, because this is a page for reading.
+ */
+
+.pv-short {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  /* Room for the chest, which sits half above the plaque. */
+  margin-top: 96px;
+  padding: 56px 24px 26px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-lg);
+  background: var(--straw);
+  box-shadow: var(--drop);
+  text-align: center;
+  color: var(--ink);
+}
+.pv-short-chest {
+  position: absolute;
+  top: -58px;
+  left: 50%;
+  width: 124px;
+  height: auto;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 4px 0 var(--ink));
+}
+.pv-short h2 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.2;
+}
+.pv-short ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  font-weight: 500;
+  text-wrap: balance;
+}
+.pv-short b {
+  font-weight: 800;
+}
+
+.pv-sheet {
+  margin-top: 36px;
+  padding: 8px 34px 34px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-lg);
+  background: var(--paper);
+  box-shadow: var(--drop);
+  color: var(--on-paper);
+}
+.pv-sheet section {
+  padding-top: 30px;
+}
+.pv-sheet section + section {
+  margin-top: 30px;
+  border-top: 2px dashed rgb(27 17 9 / 0.22);
+}
+.pv-sheet h2 {
+  margin-bottom: 12px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.25;
+  text-align: center;
+}
+.pv-sheet p,
+.pv-sheet li,
+.pv-sheet dd {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.pv-sheet p + p,
+.pv-sheet p + ul,
+.pv-sheet ul + p,
+.pv-sheet dl + p,
+.pv-sheet p + dl {
+  margin-top: 12px;
+}
+.pv-sheet ul {
+  margin: 0;
+  padding-left: 22px;
+  list-style: disc;
+}
+.pv-sheet li::marker {
+  color: var(--on-paper-muted);
+}
+.pv-sheet a {
+  font-weight: 800;
+  color: var(--on-paper);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pv-sheet a:focus-visible {
+  outline-color: var(--ink);
+}
+.pv-sheet dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.pv-sheet dl > div {
+  padding: 12px 16px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  background: var(--paper-2);
+}
+.pv-sheet dt,
+.pv-sheet code {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.92em;
+  font-weight: 700;
+}
+.pv-sheet dt {
+  margin-bottom: 2px;
+  font-size: 15px;
+}
+.pv-sheet dd {
+  margin: 0;
+}
+.pv-sheet code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgb(27 17 9 / 0.1);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .pv-short {
+    padding: 52px 16px 22px;
+  }
+  .pv-sheet {
+    padding: 4px 18px 24px;
+  }
+  .pv-sheet section {
+    padding-top: 24px;
+  }
+  .pv-sheet section + section {
+    margin-top: 24px;
+  }
+  .pv-sheet p,
+  .pv-sheet li,
+  .pv-sheet dd {
+    font-size: 15.5px;
+  }
+}

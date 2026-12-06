@@ -1,0 +1,1035 @@
+/*
+ * The hall of fame.
+ *
+ * Each record is drawn the way that suits it, so no two parts of the page look
+ * alike: the record itself on a sunburst, the chase as framed pictures, the
+ * payouts as bars, the champions on a podium, the best hunt as a ticket, the
+ * guessers as pins on a line, the bingo winners as a bingo card and the
+ * favourite slots as a wall of their art. Every class starts with hof-.
+ */
+
+/* ------------------------------------------------------------- the tally */
+
+.hof-tally {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0;
+  text-align: center;
+}
+.hof-tally div {
+  display: grid;
+  gap: 2px;
+  padding: 4px 30px;
+  border-left: 2px dashed rgb(255 243 214 / 0.16);
+}
+.hof-tally div:first-child {
+  border-left: 0;
+}
+.hof-tally dd {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: 30px;
+  line-height: 1.1;
+  color: var(--straw);
+  font-variant-numeric: tabular-nums;
+}
+.hof-tally dt {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------- the record */
+
+.hof-crown {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 780px;
+  margin: 104px auto 0;
+  padding: 74px 28px 34px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(circle at 50% 44%, rgb(255 243 214 / 0.85) 0 16%, transparent 58%),
+    repeating-conic-gradient(from -5deg at 50% 44%, var(--straw-hi) 0 10deg, var(--straw) 10deg 20deg);
+  box-shadow: var(--drop);
+  text-align: center;
+  color: var(--ink);
+}
+.hof-crown-hat {
+  position: absolute;
+  top: -62px;
+  left: 50%;
+  width: 150px;
+  height: auto;
+  transform: translateX(-50%) rotate(-4deg);
+  filter: drop-shadow(0 5px 0 var(--ink));
+}
+.hof-crown h2 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: clamp(20px, 3vw, 26px);
+  line-height: 1.2;
+}
+.hof-crown-figure {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(64px, 17vw, 156px);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--cream);
+  -webkit-text-stroke: 0.13em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.08em 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.hof-crown-what {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 8px 16px 8px 8px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--paper);
+  box-shadow: var(--drop-sm);
+  text-align: left;
+  color: var(--on-paper);
+}
+.hof-crown-what .slot-art {
+  width: 52px;
+  height: 52px;
+}
+.hof-crown-what p {
+  display: grid;
+  min-width: 0;
+}
+.hof-crown-what b {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.hof-crown-what span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-paper-muted);
+  overflow-wrap: anywhere;
+}
+.hof-crown-facts {
+  max-width: 46ch;
+  margin: 6px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  text-wrap: balance;
+  color: rgb(27 17 9 / 0.8);
+}
+.hof-crown-facts a {
+  font-weight: 800;
+  color: var(--ink);
+  text-decoration: underline;
+}
+.hof-crown a:focus-visible {
+  outline-color: var(--ink);
+}
+
+/* Nothing on record: the same plaque, shut. */
+.hof-crown--empty {
+  margin-top: 56px;
+  padding-top: 30px;
+  background: var(--paper);
+  color: var(--on-paper);
+}
+.hof-crown-chest {
+  width: 150px;
+  height: auto;
+}
+.hof-crown--empty .hof-crown-facts {
+  color: var(--on-paper-muted);
+}
+
+/* --------------------------------------------------------------- sections */
+
+.hof-section {
+  margin-top: 96px;
+  min-width: 0;
+}
+.hof-head {
+  margin-bottom: 30px;
+  text-align: center;
+}
+.hof-head h2 {
+  font-size: clamp(26px, 3.6vw, 36px);
+  line-height: 1.1;
+}
+.hof-head p {
+  max-width: 52ch;
+  margin: 12px auto 0;
+  font-size: 15px;
+  font-weight: 500;
+  text-wrap: balance;
+  color: var(--muted);
+}
+.hof-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 56px;
+  align-items: start;
+}
+.hof a:focus-visible {
+  outline: 3px solid var(--straw);
+  outline-offset: 3px;
+}
+
+/* Nothing on record for a part yet. */
+.hof-none {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 28px 20px;
+  border: 2px dashed rgb(255 243 214 / 0.2);
+  border-radius: var(--r-lg);
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.hof-none-chest {
+  width: 92px;
+  height: auto;
+}
+.hof-none a {
+  font-weight: 700;
+  color: var(--straw);
+  text-decoration: underline;
+}
+
+/* --------------------------------------------------------------- the chase */
+
+/* Second, third and fourth: three framed pictures hung at slightly different
+   heights, the way a row of trophies never quite lines up. */
+.hof-shelf,
+.hof-trail,
+.hof-bars,
+.hof-podium,
+.hof-also,
+.hof-ticket-more,
+.hof-marks,
+.hof-card,
+.hof-wall {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hof-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  align-items: start;
+}
+.hof-shelf li:nth-child(2) {
+  margin-top: 22px;
+}
+.hof-shelf li:nth-child(3) {
+  margin-top: 44px;
+}
+.hof-shelf a {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 26px 18px 20px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-lg);
+  background: linear-gradient(var(--sea-750), var(--sea-850));
+  box-shadow: var(--drop);
+  text-align: center;
+}
+.hof-shelf-place {
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  padding: 3px 14px 4px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--red);
+  font-family: var(--font-display), sans-serif;
+  font-size: 15px;
+  line-height: 1.2;
+  color: #fff;
+  translate: -50% 0;
+}
+.hof-shelf .hof-shelf-art {
+  width: 116px;
+  height: 116px;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 0 9px var(--straw),
+    0 0 0 12px var(--ink);
+  margin: 12px 0 18px;
+  font-size: 44px;
+}
+.hof-shelf-mult {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: clamp(30px, 4vw, 44px);
+  line-height: 1.05;
+  color: var(--straw);
+  -webkit-text-stroke: 0.14em var(--ink);
+  paint-order: stroke fill;
+  font-variant-numeric: tabular-nums;
+}
+.hof-shelf-slot {
+  font-family: var(--font-display), sans-serif;
+  font-size: 18px;
+  line-height: 1.25;
+  color: var(--cream);
+  overflow-wrap: anywhere;
+}
+.hof-shelf-where {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* Fifth to tenth: a trail of small tiles on a dashed line, like stops on a chart. */
+.hof-trail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 44px;
+}
+.hof-trail::before {
+  content: '';
+  position: absolute;
+  top: 31px;
+  left: 4%;
+  right: 4%;
+  border-top: 3px dashed rgb(255 243 214 / 0.22);
+}
+.hof-trail a {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.hof-trail .hof-trail-art {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--ink);
+  margin-bottom: 8px;
+  font-size: 24px;
+}
+.hof-trail b {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1.15;
+  color: var(--straw);
+  font-variant-numeric: tabular-nums;
+}
+.hof-trail span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.hof-trail i {
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------- the payouts */
+
+.hof-bars {
+  display: grid;
+  gap: 18px;
+}
+.hof-bars a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+.hof-bar-text,
+.hof-bar-figure {
+  display: grid;
+  min-width: 0;
+}
+.hof-bar-figure {
+  justify-items: end;
+}
+.hof-bar-text b,
+.hof-bar-figure b {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.25;
+  color: var(--cream);
+}
+.hof-bar-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hof-bar-figure b {
+  color: var(--straw);
+  font-variant-numeric: tabular-nums;
+}
+.hof-bar-text i,
+.hof-bar-figure i {
+  overflow: hidden;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.hof-bar {
+  grid-column: 1 / -1;
+  height: 18px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sea-950);
+  overflow: hidden;
+}
+.hof-bar span {
+  display: block;
+  height: 100%;
+  border-right: 2.5px solid var(--ink);
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(var(--straw-hi) 0 45%, var(--straw) 45%);
+}
+
+/* ---------------------------------------------------------------- the podium */
+
+.hof-podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  padding-inline: 6px;
+  border-bottom: var(--line) solid var(--ink);
+}
+.hof-podium li {
+  flex: 1 1 0;
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  max-width: 190px;
+  text-align: center;
+}
+.hof-podium li[data-place='1'] {
+  order: 2;
+}
+.hof-podium li[data-place='2'] {
+  order: 1;
+}
+.hof-podium li[data-place='3'] {
+  order: 3;
+}
+.hof-podium .hof-podium-face {
+  width: 60px;
+  height: 60px;
+  border-width: 3px;
+  font-size: 26px;
+}
+.hof-podium li[data-place='1'] .hof-podium-face {
+  width: 76px;
+  height: 76px;
+  font-size: 32px;
+  box-shadow: 0 0 0 4px var(--straw), 0 0 0 7px var(--ink);
+}
+.hof-podium b {
+  max-width: 100%;
+  margin-top: 10px;
+  overflow: hidden;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cream);
+}
+.hof-podium-count {
+  font-family: var(--font-display), sans-serif;
+  font-size: 15px;
+  color: var(--straw);
+}
+.hof-podium i {
+  min-height: 2.9em;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.45;
+  text-wrap: balance;
+  color: var(--muted);
+}
+.hof-plinth {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 62px;
+  margin-top: 10px;
+  border: var(--line) solid var(--ink);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: linear-gradient(#e9a777 0 10px, #c9703f 10px);
+  font-family: var(--font-display), sans-serif;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--ink);
+}
+.hof-podium li[data-place='1'] .hof-plinth {
+  height: 118px;
+  background: linear-gradient(var(--straw-hi) 0 10px, var(--straw) 10px);
+  font-size: 44px;
+}
+.hof-podium li[data-place='2'] .hof-plinth {
+  height: 88px;
+  background: linear-gradient(#f4f8fb 0 10px, #b9cbd9 10px);
+  font-size: 36px;
+}
+
+/* Fourth and on: a line of name tags under the podium. */
+.hof-also {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+.hof-also li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sea-750);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.hof-also .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+  line-height: 1;
+}
+.hof-also span {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- the ticket */
+
+/* A paper ticket: the stub on the left is torn off along a row of holes, and
+   two bites are punched out where the tear meets the edges. */
+.hof-ticket {
+  --bite: 13px;
+  --stub: 104px;
+  display: grid;
+  grid-template-columns: var(--stub) minmax(0, 1fr);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(circle at var(--stub) 0, transparent var(--bite), var(--paper) calc(var(--bite) + 0.5px)) top / 100% 51% no-repeat,
+    radial-gradient(circle at var(--stub) 100%, transparent var(--bite), var(--paper) calc(var(--bite) + 0.5px)) bottom / 100% 51% no-repeat;
+  filter: drop-shadow(0 6px 0 var(--ink));
+  color: var(--on-paper);
+}
+.hof-ticket-stub {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: 18px 8px;
+  border-right: 3px dashed rgb(27 17 9 / 0.35);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--on-paper-muted);
+}
+.hof-ticket-stub b {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 38px;
+  line-height: 1;
+  color: var(--red);
+}
+.hof-ticket-body {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 22px 20px 20px;
+  text-align: center;
+}
+.hof-ticket-name {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.hof-ticket-figure {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(34px, 5vw, 50px);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.hof-ticket-facts {
+  max-width: 34ch;
+  font-size: 14px;
+  font-weight: 600;
+  text-wrap: balance;
+  color: var(--on-paper-muted);
+}
+.hof-ticket-day {
+  margin-top: 8px;
+  padding: 2px 10px;
+  border: 2px solid rgb(27 17 9 / 0.3);
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--on-paper-muted);
+}
+.hof .hof-ticket:focus-visible {
+  outline-offset: 6px;
+}
+.hof-ticket-more {
+  display: grid;
+  gap: 2px;
+  margin-top: 22px;
+}
+.hof-ticket-more a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 4px;
+  border-bottom: 2px dashed rgb(255 243 214 / 0.14);
+  font-size: 15px;
+  font-weight: 600;
+}
+.hof-ticket-more span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hof-ticket-more b {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  color: var(--straw);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- the pins */
+
+.hof-marks {
+  display: grid;
+  gap: 22px;
+}
+.hof-marks li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 12px;
+}
+.hof-mark-who {
+  display: grid;
+  min-width: 0;
+}
+.hof-mark-who b {
+  overflow: hidden;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cream);
+}
+.hof-mark-who i {
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--muted);
+}
+.hof-mark-off {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 17px;
+  color: var(--straw);
+  font-variant-numeric: tabular-nums;
+}
+/* The line starts at a ring (the exact figure); the pin sits as far along it
+   as the guess was off, measured against the widest miss shown. */
+.hof-mark-track {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 22px;
+  margin: 0 12px 0 28px;
+  background: linear-gradient(rgb(255 243 214 / 0.22), rgb(255 243 214 / 0.22)) center / 100% 3px no-repeat;
+}
+.hof-mark-track::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -28px;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--red) 0 3px, var(--cream) 3.5px 6.5px, var(--red) 7px);
+  translate: 0 -50%;
+}
+.hof-mark-track span {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--ink);
+  border-radius: 50% 50% 50% 0;
+  background: var(--straw);
+  translate: -50% -70%;
+  rotate: -45deg;
+}
+
+/* ------------------------------------------------------------ the bingo card */
+
+.hof-card {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 720px;
+  margin-inline: auto;
+  padding: 12px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-lg);
+  background: var(--straw);
+  box-shadow: var(--drop);
+}
+.hof-card li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 16px 8px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  text-align: center;
+  color: var(--on-paper);
+}
+.hof-card li[data-line] {
+  background: #fff;
+}
+.hof-card li[data-open] {
+  place-content: center;
+  border-style: dashed;
+  border-color: rgb(27 17 9 / 0.45);
+  background: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgb(27 17 9 / 0.6);
+}
+.hof-card .avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 19px;
+}
+.hof-card b {
+  max-width: 100%;
+  margin-top: 6px;
+  overflow: hidden;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hof-card-lines {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--on-paper-muted);
+}
+.hof-card li[data-line] .hof-card-lines {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+}
+.hof-card-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+.hof-card-stamps span {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--straw);
+  rotate: -6deg;
+}
+.hof-card-stamps span:nth-child(even) {
+  rotate: 5deg;
+}
+.hof-card-stamps i {
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+/* ------------------------------------------------------------------ the wall */
+
+/* Nine pictures; the most picked takes four places. */
+.hof-wall {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+.hof-wall li {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--sea-800);
+  box-shadow: var(--drop-sm);
+  overflow: hidden;
+}
+.hof-wall li:first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.hof-wall .hof-wall-art {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 54px;
+}
+.hof-wall-picks {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 9px 3px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--straw);
+  font-family: var(--font-display), sans-serif;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.hof-wall-text {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  padding: 34px 10px 15px;
+  background: linear-gradient(transparent, rgb(6 16 28 / 0.92) 52%);
+  text-align: center;
+}
+.hof-wall-text b {
+  overflow: hidden;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fff;
+}
+.hof-wall-text i {
+  overflow: hidden;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.72);
+}
+.hof-wall li:first-child .hof-wall-picks {
+  top: 12px;
+  right: 12px;
+  font-size: 17px;
+}
+.hof-wall li:first-child .hof-wall-text {
+  padding: 56px 16px 20px;
+}
+.hof-wall li:first-child .hof-wall-text b {
+  font-size: 24px;
+}
+.hof-wall li:first-child .hof-wall-text i {
+  font-size: 14px;
+}
+/* Where the picks came from: three lengths in proportion. */
+.hof-wall-split {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  height: 7px;
+  border-top: 2px solid var(--ink);
+}
+.hof-wall-split [data-from='call'] {
+  flex: var(--call) 0 0;
+}
+.hof-wall-split [data-from='battle'] {
+  flex: var(--battle) 0 0;
+}
+.hof-wall-split [data-from='bingo'] {
+  flex: var(--bingo) 0 0;
+}
+.hof [data-from='call'] {
+  --from: var(--straw);
+}
+.hof [data-from='battle'] {
+  --from: var(--red);
+}
+.hof [data-from='bingo'] {
+  --from: #7fd0ff;
+}
+.hof-wall-split span {
+  background: var(--from);
+}
+.hof-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 22px;
+  margin-top: 20px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.hof-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.hof-legend span::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--from);
+}
+
+.hof-foot {
+  max-width: 52ch;
+  margin: 80px auto 0;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- narrower */
+
+@media (max-width: 900px) {
+  .hof-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hof-pair > .hof-section {
+    width: 100%;
+    max-width: 560px;
+    margin-inline: auto;
+  }
+  .hof-wall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .hof-section {
+    margin-top: 72px;
+  }
+  .hof-tally div {
+    flex: 1 1 40%;
+    padding: 10px 8px;
+    border-left: 0;
+  }
+  .hof-tally dd {
+    font-size: 24px;
+  }
+  .hof-crown {
+    margin-top: 88px;
+    padding: 62px 16px 26px;
+  }
+  .hof-crown-hat {
+    top: -52px;
+    width: 124px;
+  }
+  /* The three pictures stand in one column, level. */
+  .hof-shelf {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+    max-width: 320px;
+    margin-inline: auto;
+  }
+  .hof-shelf li:nth-child(n) {
+    margin-top: 0;
+  }
+  .hof-trail {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px 8px;
+  }
+  .hof-trail::before {
+    display: none;
+  }
+  .hof-podium {
+    gap: 6px;
+    padding-inline: 0;
+  }
+  .hof-podium b {
+    font-size: 14.5px;
+  }
+  .hof-ticket {
+    --stub: 78px;
+  }
+  .hof-ticket-stub b {
+    font-size: 30px;
+  }
+  .hof-card {
+    gap: 6px;
+    padding: 8px;
+  }
+  .hof-card li {
+    padding: 12px 4px 10px;
+  }
+  .hof-card b {
+    font-size: 13.5px;
+  }
+  .hof-card-lines {
+    font-size: 12px;
+  }
+  .hof-wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}

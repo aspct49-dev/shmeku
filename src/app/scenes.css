@@ -1,0 +1,259 @@
+/*
+ * The game pages each stand somewhere: a painted scene across the top, a floor
+ * in that scene's own light, and the page's panels recoloured to belong there.
+ *
+ *   hunt      the treasure cove      warm cave brown, gold
+ *   battle    the arena              sandstone shade, charcoal
+ *   bingo     the lantern harbour    night violet
+ *   provider  two fleets at sunset   plum and ember
+ *   calls     the crow's nest        dawn teal
+ *
+ * A skin only swaps the "sea" colours every panel is already built from, so
+ * each page keeps its own layout and the site keeps one set of shapes: the ink
+ * line, the hard drop, parchment for reading.
+ */
+
+/* The backdrop and the floor sit behind the page, inside <main>. */
+main {
+  position: relative;
+  isolation: isolate;
+}
+
+.scene,
+.scene-tint {
+  position: absolute;
+  pointer-events: none;
+}
+.scene {
+  inset: 0 0 auto;
+  z-index: -1;
+  height: clamp(400px, 50vw, 720px);
+  overflow: hidden;
+  /* The picture runs out into the floor instead of ending on an edge. */
+  -webkit-mask-image: linear-gradient(#000 46%, transparent 96%);
+  mask-image: linear-gradient(#000 46%, transparent 96%);
+}
+/* The lower half is dimmed a little, so what is set over it stays readable. */
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 38%, rgb(8 6 10 / 0.5) 82%);
+}
+.scene img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+.scene[data-scene='hunt'] img,
+.scene[data-scene='calls'] img {
+  object-position: center 55%;
+}
+
+/* The floor: the site's wave pattern, taking its colour from the scene. */
+.scene-tint {
+  inset: 0;
+  z-index: -2;
+  background-color: var(--tint);
+  background-image: var(--floor);
+  background-position: center top;
+  background-size: 80px 40px;
+  background-blend-mode: luminosity;
+}
+.scene-tint[data-scene='hunt'] {
+  --tint: #6b411a;
+}
+.scene-tint[data-scene='battle'] {
+  --tint: #54463b;
+}
+.scene-tint[data-scene='bingo'] {
+  --tint: #2f2175;
+}
+.scene-tint[data-scene='provider'] {
+  --tint: #6e1f45;
+}
+.scene-tint[data-scene='calls'] {
+  --tint: #0d6a65;
+}
+
+/* ------------------------------------------------------------------ skins */
+
+.page[data-skin] {
+  padding-top: 84px;
+  /* Inherited text was coloured on <body>, before the skin changed the colour. */
+  color: var(--text);
+}
+.page[data-skin] .page-head {
+  margin-bottom: 36px;
+}
+
+/* One column down the middle of the page, as wide as the game needs, and
+   everything in it shares its two edges. */
+.page[data-skin] {
+  --col: 960px;
+}
+.page[data-skin='bingo'] {
+  --col: 780px;
+}
+.page[data-skin='battle'] {
+  --col: 1132px;
+}
+.page[data-skin='provider'] {
+  --col: 1040px;
+}
+.page[data-skin] > :where(:not(.scene, .scene-tint)) {
+  max-width: var(--col);
+  margin-inline: auto;
+}
+
+/* One rhythm down it: the bar sits close under the name, a panel a step
+   further, a new list a clear break below. */
+.page[data-skin] .facts {
+  margin-top: 16px;
+}
+.page[data-skin] :is(.board, .stage, .bingo-frame, .prov-round, .now-row, .result, .bingo-call, .prov-call, .page-note, .call-rows) {
+  margin-top: 20px;
+}
+.page[data-skin] .list-head {
+  margin-top: 44px;
+  margin-bottom: 16px;
+}
+.page[data-skin] .now-row {
+  width: fit-content;
+}
+/* A line said plainly on the floor, between two panels. */
+.page-note {
+  font-size: 15.5px;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--muted);
+}
+.page-note a {
+  font-weight: 700;
+  color: var(--cream);
+  text-decoration: underline;
+}
+/* The name of what is running stands over the picture: it gets the ink line
+   the page title has. */
+.page[data-skin] .event-head h2 {
+  -webkit-text-stroke: 0.2em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.1em 0 var(--ink);
+}
+/* What the page is for, on a strip of parchment: readable over any sky. */
+.page[data-skin] .page-lede {
+  max-width: 60ch;
+  margin-top: 22px;
+  padding: 11px 20px 12px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--paper);
+  box-shadow: var(--drop-sm);
+  font-size: 16px;
+  font-weight: 600;
+  text-wrap: balance;
+  color: var(--on-paper);
+}
+.page[data-skin] .page-lede a {
+  color: var(--red-lo);
+}
+
+.page[data-skin='hunt'] {
+  --sea-950: #170d06;
+  --sea-900: #22140a;
+  --sea-850: #2e1b0d;
+  --sea-800: #3b2411;
+  --sea-750: #4a2e17;
+  --sea-700: #5c3a1e;
+  --sea-600: #80552d;
+  --muted: #d9c19c;
+  --text: #fff4e0;
+}
+.page[data-skin='battle'] {
+  --sea-950: #141211;
+  --sea-900: #1d1a18;
+  --sea-850: #272321;
+  --sea-800: #322d2a;
+  --sea-750: #3e3834;
+  --sea-700: #4f4741;
+  --sea-600: #6e635a;
+  --muted: #cfc5ba;
+  --text: #fbf5ee;
+}
+.page[data-skin='bingo'] {
+  --sea-950: #100a2b;
+  --sea-900: #170f3c;
+  --sea-850: #1f144f;
+  --sea-800: #281a63;
+  --sea-750: #322179;
+  --sea-700: #402b94;
+  --sea-600: #5a40c2;
+  --muted: #beb5ea;
+  --text: #f4f1ff;
+}
+.page[data-skin='provider'] {
+  --sea-950: #1d0817;
+  --sea-900: #290c21;
+  --sea-850: #36112b;
+  --sea-800: #451737;
+  --sea-750: #551d44;
+  --sea-700: #6a2655;
+  --sea-600: #8e3872;
+  --muted: #e6bfd3;
+  --text: #fff1f6;
+}
+.page[data-skin='calls'] {
+  --sea-950: #031c1b;
+  --sea-900: #052725;
+  --sea-850: #073331;
+  --sea-800: #0a413e;
+  --sea-750: #0e514d;
+  --sea-700: #136560;
+  --sea-600: #1d8a83;
+  --muted: #afd9d3;
+  --text: #effbf9;
+}
+
+@media (max-width: 640px) {
+  .page[data-skin] {
+    padding-top: 56px;
+  }
+  .page[data-skin] .page-head {
+    margin-bottom: 28px;
+  }
+  .page[data-skin] :is(.board, .stage, .bingo-frame, .prov-round, .now-row, .result, .bingo-call, .prov-call, .page-note, .call-rows) {
+    margin-top: 16px;
+  }
+  .page[data-skin] .list-head {
+    margin-top: 36px;
+  }
+  .page[data-skin] .page-lede {
+    padding: 9px 14px 10px;
+    font-size: 15px;
+  }
+}
+
+/* ------------------------------------------------------- the pages' panels */
+
+/* A panel that holds one thing to press, or one field, sets it in the middle. */
+.page[data-skin] .stage:not(.guessing) {
+  padding: 22px;
+  text-align: center;
+}
+/* The column names of a list stand on the picture or the floor, not on a panel. */
+.page[data-skin] .bonus-head {
+  color: var(--text);
+  text-shadow:
+    0 1px 0 var(--ink),
+    0 0 8px rgb(0 0 0 / 0.55);
+}
+.page[data-skin] .guessing-pitch {
+  align-self: center;
+}
+@media (max-width: 640px) {
+  .page[data-skin] .stage:not(.guessing) {
+    padding: 18px 14px;
+  }
+}

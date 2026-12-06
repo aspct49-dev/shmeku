@@ -1,0 +1,1731 @@
+/*
+ * The front page, top to bottom: the hero and the dock, the lookout's board
+ * (what is on stream), the month's leaderboard beside the flag, the chart of
+ * things to do, Berries, a plank of records, the way on to the leaderboard,
+ * and where to follow.
+ *
+ * Everything added for this page is prefixed hm-, because a page's stylesheet
+ * stays loaded as the visitor moves on to the next page.
+ */
+
+/* ------------------------------------------------------------------ hero */
+
+/*
+ * One looping scene, full width: open sky, the ship low in the middle, the sea
+ * along the bottom. The picture is 16:9 and the band is usually shorter than
+ * that, so it is cropped, keeping the part 78% of the way down: all of the ship
+ * and the waves under her, and as much sky as fits.
+ *
+ * The name goes in that sky. --sky is how much of it is showing above the
+ * pennant (the pennant is 52% of the way down the picture, which is 56.25vw
+ * tall), and the name is sized and placed from it, so it never reaches the
+ * mast however the band is cropped.
+ */
+.hero {
+  --h: clamp(380px, 46vw, 66svh);
+  --sky: max(120px, calc(var(--h) * 0.78 - 56.25vw * 0.26));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  height: var(--h);
+  background: #1668dd;
+}
+.hero .loop {
+  --focus: 50% 78%;
+  z-index: -1;
+}
+
+.hero-word {
+  margin-top: calc(var(--sky) * 0.13);
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  /* The word sets about 4.3em wide: the second cap keeps it inside the page. */
+  font-size: min(calc(var(--sky) * 0.62), 19vw);
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--cream);
+  -webkit-text-stroke: 0.07em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.07em 0 var(--ink);
+  user-select: none;
+}
+
+/* The dock: a pale plank along the top, and the face of it beneath, which
+   carries the pitch. */
+.dock {
+  position: relative;
+  z-index: 1;
+  border-top: var(--line) solid var(--ink);
+  border-bottom: var(--line) solid var(--ink);
+  background: #6b3d1c;
+}
+.dock-plank {
+  height: 22px;
+  border-bottom: var(--line) solid var(--ink);
+  background: #b9793d;
+  box-shadow: inset 0 5px 0 rgb(255 240 200 / 0.28);
+}
+.dock-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
+  padding-top: 28px;
+  padding-bottom: 32px;
+}
+.dock-pitch {
+  max-width: 58ch;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #e6cfa6;
+}
+.dock-pitch b {
+  font-weight: 700;
+  color: var(--cream);
+}
+.dock-pitch .dock-code {
+  color: var(--straw);
+}
+.dock-actions {
+  display: flex;
+  flex: none;
+  gap: 12px;
+}
+
+/* ---------------------------------------------------------- shared pieces */
+
+.hm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* What to type in chat: a line of chat, in the shape of one. */
+.hm-cmd {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 11px 4px;
+  border-radius: 10px 10px 10px 2px;
+  background: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: var(--straw);
+}
+
+/* ------------------------------------------------- the lookout's board */
+
+/*
+ * One dark panel with its name on a tab across the top edge, and four berths
+ * in it. A berth with something on is parchment; an idle one is part of the
+ * panel, and says how its last one ended.
+ */
+.hm-now {
+  padding-top: 62px;
+}
+.hm-now-panel {
+  position: relative;
+  padding: 46px 22px 22px;
+  border: var(--line) solid var(--ink);
+  border-radius: 26px;
+  background: var(--sea-850);
+  box-shadow: var(--drop);
+}
+.hm-now-tab {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 22px 9px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: var(--drop-sm);
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--on-paper);
+  translate: -50% -50%;
+}
+.hm-now-panel[data-live] .hm-now-tab {
+  background: var(--red);
+  color: #fff;
+}
+.hm-dot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.3);
+}
+.hm-now-idle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 24px;
+  margin-bottom: 22px;
+  text-align: center;
+  font-weight: 500;
+  color: var(--muted);
+}
+.hm-now-idle > span {
+  max-width: 64ch;
+  text-wrap: balance;
+}
+.hm-now-watch {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.hm-berths {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.hm-berths li {
+  display: grid;
+  min-width: 0;
+}
+.hm-berth {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 16px 14px 16px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-lg);
+  background: var(--paper);
+  box-shadow: var(--drop-sm);
+  text-align: center;
+  color: var(--on-paper);
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
+}
+.hm-berth:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 0 var(--ink);
+}
+.hm-berth:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+.hm-berth[data-tone='off'] {
+  border: 1.5px solid #000;
+  background: var(--sea-800);
+  box-shadow:
+    inset 0 2px 0 #1f4a70,
+    inset 0 -2px 0 var(--sea-950);
+  color: var(--text);
+}
+.hm-berth[data-tone='off']:hover {
+  box-shadow:
+    inset 0 2px 0 #2c5d88,
+    inset 0 -2px 0 var(--sea-950);
+}
+.hm-berth-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+.hm-berth-top b {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1.1;
+}
+.hm-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 10px 2px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--straw);
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.hm-flag[data-tone='live'] {
+  background: var(--red);
+  color: #fff;
+}
+.hm-flag[data-tone='live']::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+}
+.hm-flag[data-tone='off'] {
+  border-color: var(--sea-600);
+  background: none;
+  color: var(--muted);
+}
+
+.hm-berth-pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 62px;
+  margin: 12px 0 8px;
+}
+.hm-berth-pic .slot-art {
+  width: 52px;
+  height: 52px;
+  border-radius: 9px;
+}
+.hm-berth-chest {
+  width: 66px;
+  height: auto;
+}
+.hm-berth-mark {
+  width: 62px;
+  height: auto;
+}
+.hm-berth-hat {
+  width: 78px;
+  height: auto;
+}
+/* How far through the hunt the opening is. */
+.hm-meter {
+  width: 92px;
+  height: 14px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: rgb(27 17 9 / 0.14);
+}
+.hm-meter i {
+  display: block;
+  height: 100%;
+  background: var(--red);
+}
+.hm-meter[data-empty] {
+  display: none;
+}
+.hm-versus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.hm-versus i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ink);
+  font-family: var(--font-display), sans-serif;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--straw);
+}
+/* The bingo board, nine squares: paid ones are gold, the winning line red. */
+.hm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  width: 60px;
+  height: 60px;
+  padding: 4px;
+  border-radius: 9px;
+  background: var(--ink);
+}
+.hm-grid i {
+  border-radius: 3px;
+  background: var(--cream);
+}
+.hm-grid i[data-paid] {
+  background: var(--straw);
+  box-shadow: inset 0 0 0 3px var(--straw-lo);
+}
+.hm-grid i[data-line] {
+  background: var(--red-hi);
+  box-shadow: inset 0 0 0 3px var(--red-lo);
+}
+.hm-berth[data-tone='off'] .hm-grid i:not([data-paid], [data-line]) {
+  background: var(--sea-600);
+}
+
+.hm-berth-main {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: var(--font-display), sans-serif;
+  font-size: 20px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.hm-berth[data-tone='off'] .hm-berth-main {
+  color: var(--cream);
+}
+.hm-berth-sub {
+  display: -webkit-box;
+  max-width: 30ch;
+  margin-top: 4px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--on-paper-muted);
+}
+.hm-berth[data-tone='off'] .hm-berth-sub {
+  color: var(--muted);
+}
+.hm-berth-foot {
+  max-width: 100%;
+  margin-top: auto;
+  padding-top: 12px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--on-paper-muted);
+}
+
+/* ---------------------------------------------------------- the bounty */
+
+/*
+ * The month's standings, hung in the sky to the left of the flag. The picture
+ * is set a little wider than the card and held to its bottom right corner, so
+ * the mast stands just past the middle and the roll has the open sky; where
+ * the card is taller than the picture, the sky's own blue carries on above it.
+ */
+.hm-bounty {
+  padding-top: 96px;
+}
+.hm-bounty-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: var(--line) solid var(--ink);
+  border-radius: 26px;
+  background: #146ce7;
+  box-shadow: var(--drop);
+}
+.hm-bounty-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('/art/flag.webp') right bottom / 116% auto no-repeat;
+}
+.hm-bounty-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 47%;
+  padding: 38px 0 40px 44px;
+}
+.hm-bounty-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 400;
+  line-height: 1.08;
+  text-align: center;
+}
+.hm-bounty-title b {
+  font-weight: 400;
+  font-size: clamp(54px, 6.6vw, 86px);
+  color: var(--straw);
+  -webkit-text-stroke-width: 0.09em;
+  text-shadow: 0 0.07em 0 var(--ink);
+}
+.hm-bounty-title span {
+  font-size: clamp(22px, 2.5vw, 30px);
+}
+.hm-bounty-clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 12px;
+  margin-top: 16px;
+  padding: 7px 16px 8px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: rgb(8 24 42 / 0.88);
+  box-shadow: var(--drop-sm);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--straw);
+}
+.hm-bounty-clock .countdown {
+  gap: 2px 12px;
+  font-size: 15px;
+}
+.hm-bounty-clock .countdown-cell {
+  gap: 5px;
+}
+
+.hm-roll {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin-top: 26px;
+}
+.hm-roll li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) auto 82px;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 8px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--paper);
+  box-shadow: 0 3px 0 var(--ink);
+  font-size: 15px;
+  color: var(--on-paper);
+  font-variant-numeric: tabular-nums;
+}
+.hm-roll li:nth-child(even) {
+  background: var(--paper-2);
+}
+.hm-roll li[data-first] {
+  height: 60px;
+  margin-bottom: 4px;
+  background: var(--straw);
+  box-shadow: var(--drop-sm);
+  font-size: 18px;
+}
+.hm-roll-place {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--ink);
+  font-family: var(--font-display), sans-serif;
+  font-size: 13px;
+  color: var(--cream);
+}
+.hm-roll-name {
+  overflow: hidden;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hm-roll li[data-open] .hm-roll-name {
+  font-weight: 500;
+  color: var(--on-paper-muted);
+}
+.hm-roll-wager {
+  font-weight: 600;
+  color: var(--on-paper-muted);
+}
+.hm-roll li[data-first] .hm-roll-wager {
+  color: rgb(27 17 9 / 0.75);
+}
+.hm-roll-prize {
+  justify-self: end;
+  padding: 1px 11px 3px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--straw);
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+  color: var(--ink);
+}
+.hm-roll li[data-first] .hm-roll-prize {
+  background: var(--red);
+  font-size: 17px;
+  color: #fff;
+}
+/* The hat, hung on the corner of whoever is first. */
+.hm-roll-hat {
+  position: absolute;
+  z-index: 1;
+  top: -27px;
+  left: -36px;
+  width: 62px;
+  height: auto;
+  rotate: -20deg;
+}
+.hm-bounty-foot {
+  margin-top: 16px;
+  padding: 8px 14px 9px;
+  border-radius: var(--r);
+  background: rgb(8 24 42 / 0.84);
+  font-size: 13.5px;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+  color: #d3e2ee;
+}
+.hm-bounty-foot b {
+  color: var(--straw);
+}
+.hm-bounty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+/* ----------------------------------------------------------- the chart */
+
+/*
+ * A sheet of parchment ruled like a chart: a neatline inside the edge, a faint
+ * graticule, a compass rose and a few waves in the empty water. On it, five
+ * islands along a dashed course, every other one set lower so the course
+ * winds. Under each island: its name, a line, what is happening there now,
+ * and what to type in chat.
+ */
+.hm-chart-wrap {
+  padding-top: 104px;
+}
+.hm-chart {
+  position: relative;
+  padding: 46px 30px 48px;
+  border: var(--line) solid var(--ink);
+  border-radius: 22px;
+  background:
+    linear-gradient(rgb(122 95 60 / 0.13) 1px, transparent 1px) 0 23px / 100% 116px,
+    linear-gradient(90deg, rgb(122 95 60 / 0.13) 1px, transparent 1px) 50% 0 / 116px 100%,
+    var(--paper);
+  box-shadow: var(--drop);
+  color: var(--on-paper);
+}
+.hm-chart::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border: 2px solid rgb(122 95 60 / 0.5);
+  border-radius: 12px;
+  pointer-events: none;
+}
+.hm-chart-rose {
+  position: absolute;
+  top: 26px;
+  left: 30px;
+  width: 104px;
+  height: 104px;
+}
+.hm-chart-rose circle {
+  fill: none;
+  stroke: rgb(122 95 60 / 0.55);
+  stroke-width: 1.4;
+}
+.hm-rose-minor {
+  fill: rgb(122 95 60 / 0.45);
+}
+.hm-rose-major {
+  fill: #c98f4c;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.hm-rose-shade {
+  fill: #6b3d1c;
+}
+.hm-chart-waves {
+  position: absolute;
+  top: 34px;
+  right: 34px;
+  width: 232px;
+  height: auto;
+}
+.hm-chart-waves path {
+  fill: none;
+  stroke: rgb(42 100 152 / 0.5);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hm-chart-head {
+  position: relative;
+  text-align: center;
+}
+.hm-chart-head h2 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: clamp(34px, 5vw, 52px);
+  line-height: 1.1;
+}
+.hm-chart-head p {
+  max-width: 50ch;
+  margin: 10px auto 0;
+  font-weight: 500;
+  text-wrap: balance;
+  color: var(--on-paper-muted);
+}
+
+.hm-ports-box {
+  position: relative;
+  margin-top: 26px;
+}
+/* The course: 188 tall, the height of an island's box plus the drop of the
+   lower ones, and stretched to the width of the five columns. */
+.hm-course {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 188px;
+  overflow: visible;
+  pointer-events: none;
+}
+.hm-course path {
+  fill: none;
+  stroke: #c8321f;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 11 11;
+  vector-effect: non-scaling-stroke;
+}
+.hm-ports {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0 10px;
+}
+.hm-port:nth-child(even) {
+  padding-top: 56px;
+}
+.hm-port-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 8px;
+  border-radius: 14px;
+  text-align: center;
+}
+.hm-port-link:focus-visible {
+  outline-color: var(--ink);
+}
+
+/* The island: sand with an ink line, in a ring of shallow water. Each is its
+   own shape. What stands on it rises a little when the port is pointed at. */
+.hm-isle {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 132px;
+}
+.hm-isle-land {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 152px;
+  height: 64px;
+  border: var(--line) solid var(--ink);
+  border-radius: 50% 50% 46% 54% / 62% 58% 42% 38%;
+  background: radial-gradient(ellipse at 50% 18%, #f8de9d, #e0b866 78%);
+  box-shadow:
+    0 0 0 9px rgb(70 170 196 / 0.34),
+    0 0 0 19px rgb(70 170 196 / 0.15);
+  translate: -50% 0;
+}
+.hm-port[data-port='battles'] .hm-isle-land {
+  width: 140px;
+  border-radius: 44% 56% 52% 48% / 55% 62% 38% 45%;
+}
+.hm-port[data-port='bingo'] .hm-isle-land {
+  width: 158px;
+  border-radius: 56% 44% 50% 50% / 60% 52% 48% 40%;
+}
+.hm-port[data-port='calls'] .hm-isle-land {
+  width: 146px;
+  border-radius: 48% 52% 58% 42% / 58% 60% 40% 42%;
+}
+.hm-port[data-port='shop'] .hm-isle-land {
+  width: 156px;
+  border-radius: 52% 48% 44% 56% / 64% 54% 46% 36%;
+}
+.hm-isle-art,
+.hm-isle-board,
+.hm-isle-coins {
+  position: relative;
+  margin-bottom: 22px;
+  filter: drop-shadow(0 4px 0 rgb(27 17 9 / 0.28));
+  transition: translate 0.2s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.hm-port-link:hover :is(.hm-isle-art, .hm-isle-board, .hm-isle-coins) {
+  translate: 0 -7px;
+}
+.hm-isle-art {
+  width: 112px;
+  height: auto;
+}
+.hm-port[data-port='battles'] .hm-isle-art {
+  width: 106px;
+  margin-bottom: 18px;
+}
+.hm-port[data-port='calls'] .hm-isle-art {
+  width: 124px;
+  margin-bottom: 26px;
+  rotate: -6deg;
+}
+/* Bingo's island carries the board itself, with three in a line. */
+.hm-isle-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  width: 88px;
+  height: 88px;
+  padding: 5px;
+  border: var(--line) solid var(--ink);
+  border-radius: 11px;
+  background: var(--sea-700);
+  rotate: -5deg;
+}
+.hm-isle-board i {
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--cream);
+}
+.hm-isle-board img {
+  width: 90%;
+  height: auto;
+}
+/* The shop's: a pile of coin, and the X that marks the spot. */
+.hm-isle-coins {
+  display: flex;
+  align-items: flex-end;
+}
+.hm-isle-coins img {
+  width: 56px;
+  height: auto;
+}
+.hm-isle-coins img + img {
+  margin-left: -20px;
+}
+.hm-isle-coins img:nth-child(2) {
+  z-index: 1;
+  width: 66px;
+  margin-bottom: 14px;
+}
+.hm-isle-x {
+  position: absolute;
+  top: 6px;
+  right: 12%;
+  width: 30px;
+  height: 30px;
+  background:
+    linear-gradient(45deg, transparent 41%, #c8321f 41% 59%, transparent 59%),
+    linear-gradient(-45deg, transparent 41%, #c8321f 41% 59%, transparent 59%);
+}
+
+.hm-port h3 {
+  margin-top: 16px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.hm-port p {
+  max-width: 25ch;
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--on-paper-muted);
+}
+.hm-port-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 8px;
+  padding: 2px 11px 3px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fff8e6;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--on-paper);
+}
+.hm-port-status[data-tone='open'] {
+  background: var(--straw);
+}
+.hm-port-status[data-tone='live'] {
+  background: var(--red);
+  color: #fff;
+}
+.hm-port-status[data-tone='live']::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+}
+.hm-port-pay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--on-paper-muted);
+}
+
+/* -------------------------------------------------------------- berries */
+
+/*
+ * Three columns round the open chest: how Berries are earned on the left,
+ * what they are in the middle, who has earned the most on the right. Under
+ * them, a shelf with what they buy.
+ */
+.hm-berries {
+  padding-top: 104px;
+  /* The glow behind the chest is wider than a phone. */
+  overflow-x: clip;
+}
+.hm-berries-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+}
+.hm-berries-side h3,
+.hm-shelf h3 {
+  margin-bottom: 16px;
+  text-align: center;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 22px;
+  color: var(--cream);
+}
+.hm-ways {
+  display: grid;
+  gap: 10px;
+}
+.hm-ways li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px 13px;
+  border: 1.5px solid #000;
+  border-radius: 12px;
+  background: var(--sea-800);
+  box-shadow:
+    inset 0 2px 0 #1f4a70,
+    inset 0 -2px 0 var(--sea-950);
+}
+.hm-ways-coin {
+  flex: none;
+  width: 28px;
+  height: auto;
+  margin-top: 1px;
+}
+.hm-ways span {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.hm-ways b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--cream);
+}
+
+.hm-berries-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.hm-berries-title {
+  margin-top: 4px;
+  font-size: clamp(48px, 6.2vw, 78px);
+  line-height: 1;
+  color: var(--straw);
+  -webkit-text-stroke-width: 0.1em;
+}
+.hm-berries-lede {
+  max-width: 36ch;
+  margin-top: 14px;
+  font-weight: 500;
+  text-wrap: balance;
+  color: var(--muted);
+}
+.hm-berries-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 16px;
+  margin-top: 22px;
+}
+.hm-berries-actions .hm-cmd {
+  border: 1.5px solid #000;
+  background: var(--sea-750);
+  font-size: 14px;
+}
+
+/* The stage: one fixed shape, with the chest standing on its bottom edge and
+   the coins placed in percentages of it, so the arrangement holds at any size.
+   The drift of the coins and the twinkle are the page's one piece of motion. */
+.loot {
+  position: relative;
+  width: min(100%, 360px);
+  aspect-ratio: 1.12;
+  margin: 0 auto;
+}
+.loot-glow {
+  position: absolute;
+  inset: -6% -10% 8%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(246 198 60 / 0.42), rgb(246 198 60 / 0.12) 60%, transparent);
+}
+.loot-chest {
+  position: absolute;
+  left: 10%;
+  bottom: 0;
+  width: 80%;
+  height: auto;
+}
+.loot-coin {
+  position: absolute;
+  rotate: var(--r);
+  animation: drift var(--t) ease-in-out var(--o) infinite;
+}
+.loot-coin img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@keyframes drift {
+  50% {
+    translate: 0 -8px;
+  }
+}
+.loot-spark {
+  position: absolute;
+  fill: #fff7d6;
+  animation: twinkle 3.4s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: scale(0.3);
+    opacity: 0.2;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.hm-earners {
+  display: grid;
+  gap: 10px;
+  counter-reset: place;
+}
+.hm-earners li {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 6px 14px 6px 10px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r);
+  background: var(--paper);
+  box-shadow: var(--drop-sm);
+  color: var(--on-paper);
+  counter-increment: place;
+}
+.hm-earners li:nth-child(even) {
+  background: var(--paper-2);
+}
+.hm-earners li:first-child {
+  background: var(--straw);
+}
+.hm-earners li::before {
+  content: counter(place);
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--ink);
+  font-family: var(--font-display), sans-serif;
+  font-size: 13px;
+  color: var(--cream);
+}
+.hm-earners b {
+  overflow: hidden;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hm-earners span {
+  font-family: var(--font-display), sans-serif;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.hm-berries-none {
+  padding: 18px 16px;
+  border: 2px dashed rgb(255 243 214 / 0.24);
+  border-radius: var(--r);
+  text-align: center;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+/* The shelf: what is for sale stands on a plank, each with its price. */
+.hm-shelf {
+  margin-top: 52px;
+}
+.hm-shelf ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0 16px;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 22px;
+}
+.hm-shelf ul::after {
+  content: '';
+  flex: 0 0 calc(100% + 44px);
+  height: 18px;
+  margin: 0 -22px;
+  border: var(--line) solid var(--ink);
+  border-radius: 6px;
+  background: #b9793d;
+  box-shadow:
+    inset 0 4px 0 rgb(255 240 200 / 0.28),
+    var(--drop-sm);
+}
+.hm-shelf li {
+  display: flex;
+  flex: 0 1 178px;
+  min-width: 0;
+}
+.hm-ticket {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 10px 12px;
+  border: var(--line) solid var(--ink);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: var(--paper);
+  text-align: center;
+  color: var(--on-paper);
+  transition: padding 0.2s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.hm-ticket:hover {
+  padding-bottom: 20px;
+}
+.hm-ticket-art {
+  display: grid;
+  place-items: center;
+  height: 62px;
+}
+.hm-ticket-art img {
+  width: auto;
+  max-width: 96px;
+  height: auto;
+  max-height: 62px;
+}
+.hm-ticket-name {
+  max-width: 100%;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.hm-ticket-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  font-family: var(--font-display), sans-serif;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.hm-ticket-price .berry {
+  width: 18px;
+}
+.hm-shelf-more {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------- the record plank */
+
+/* A plank, like the noticeboard's, with brass plates nailed to it. */
+.hm-fame {
+  padding-top: 88px;
+}
+.hm-plank {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 26px;
+  padding: 20px 26px 22px;
+  border: var(--line) solid var(--ink);
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 52px, rgb(27 17 9 / 0.4) 52px 55px),
+    linear-gradient(90deg, #8a5328, #7c4a23 50%, #8a5328);
+  box-shadow: var(--drop);
+}
+.hm-plank-title {
+  max-width: 8ch;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 23px;
+  line-height: 1.12;
+  text-align: center;
+  color: var(--cream);
+  text-shadow: 0 2px 0 var(--ink);
+}
+.hm-plates {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+}
+.hm-plate {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 9px 22px 11px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: linear-gradient(#fbdc72, #e6b021);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.5),
+    0 3px 0 var(--ink);
+  text-align: center;
+  color: var(--ink);
+}
+/* The two nails. */
+.hm-plate::before,
+.hm-plate::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #6b4a12;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+.hm-plate::before {
+  left: 7px;
+}
+.hm-plate::after {
+  right: 7px;
+}
+.hm-plate dt {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: rgb(27 17 9 / 0.72);
+}
+.hm-plate dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hm-plate-value {
+  font-family: var(--font-display), sans-serif;
+  font-size: 23px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.hm-plate-detail {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(27 17 9 / 0.76);
+}
+
+/* ------------------------------------------------------------- the route */
+
+/* The treasure map, with a numbered pin on each of the three stops along its
+   course, and the three steps spelt out under it in the same order. */
+.hm-route {
+  max-width: 960px;
+  margin: 0 auto;
+}
+.hm-route-map {
+  position: relative;
+  isolation: isolate;
+  filter: drop-shadow(0 6px 0 var(--ink));
+}
+/* The picture is fetched as it comes near. Until it lands, a sheet of the
+   map's own colour holds its place, so the pins are never pinned to nothing. */
+.hm-route-map::before {
+  content: '';
+  position: absolute;
+  inset: 7% 4% 8%;
+  z-index: -1;
+  border-radius: 14px;
+  background: #ecc98b;
+}
+.hm-route-map img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.hm-route-pin,
+.hm-route-mark {
+  display: grid;
+  place-items: center;
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  background: var(--straw);
+  box-shadow: var(--drop-sm);
+  font-family: var(--font-display), sans-serif;
+  line-height: 1;
+  color: var(--ink);
+}
+.hm-route-pin {
+  position: absolute;
+  width: clamp(26px, 4.6vw, 46px);
+  aspect-ratio: 1;
+  font-size: clamp(13px, 2.3vw, 22px);
+  translate: -50% -50%;
+}
+.hm-route-stops {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 36px;
+}
+.hm-route-stops li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.hm-route-mark {
+  width: 46px;
+  height: 46px;
+  margin-bottom: 16px;
+  font-size: 22px;
+}
+.hm-route-stops h3 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1.25;
+  color: var(--cream);
+}
+.hm-route-stops p {
+  max-width: 32ch;
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.hm-route-stops .code-pill {
+  margin-top: 16px;
+}
+.hm-route-go {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 40px;
+}
+
+/* --------------------------------------------------------------- socials */
+
+.social-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+}
+.social-grid li {
+  flex: 0 1 270px;
+  min-width: 0;
+}
+.social-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  padding: 0 16px 16px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--r-lg);
+  background: var(--paper);
+  box-shadow: var(--drop);
+  color: var(--on-paper);
+  text-align: center;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
+}
+.social-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 0 var(--ink);
+}
+.social-card:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+/* The cap, in the platform's own colour. */
+.social-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 70px;
+  border-bottom: var(--line) solid var(--ink);
+  border-radius: calc(var(--r-lg) - var(--line)) calc(var(--r-lg) - var(--line)) 0 0;
+  background: var(--brand);
+}
+/* The mark sits in a porthole, half on the cap and half on the paper. */
+.social-card-mark {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin-top: 22px;
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  background: var(--sea-800);
+  box-shadow: inset 0 0 0 5px var(--straw-lo);
+  color: var(--brand);
+}
+.social-card-mark svg {
+  width: 36px;
+  height: 36px;
+}
+.social-card-name {
+  margin-top: 14px;
+  font-family: var(--font-display), sans-serif;
+  font-size: 24px;
+  line-height: 1.15;
+}
+.social-card-blurb {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--on-paper-muted);
+}
+.social-card-action {
+  width: 100%;
+  margin-top: 20px;
+}
+
+/* ------------------------------------------------------------ responsive */
+
+/* Five islands no longer fit in a row with their words: they wrap, three and
+   two, and the course between them is left off. */
+@media (max-width: 1040px) {
+  .hm-course,
+  .hm-chart-waves {
+    display: none;
+  }
+  .hm-ports {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 36px 16px;
+  }
+  .hm-port {
+    flex: 0 1 232px;
+  }
+  .hm-port:nth-child(even) {
+    padding-top: 0;
+  }
+  .hm-chart-rose {
+    width: 76px;
+    height: 76px;
+  }
+  .hm-berths {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .dock-inner {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  /* The flag goes across the top of the card, and the roll under it. */
+  .hm-bounty-card {
+    background: var(--sea-800);
+  }
+  .hm-bounty-sky {
+    position: static;
+    aspect-ratio: 16 / 7;
+    border-bottom: var(--line) solid var(--ink);
+    background: url('/art/flag.webp') 82% 22% / cover no-repeat;
+  }
+  .hm-bounty-body {
+    width: auto;
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 0 24px 34px;
+  }
+  /* The sum stands half in the picture. */
+  .hm-bounty-title {
+    margin-top: -0.62em;
+    font-size: clamp(54px, 13vw, 86px);
+  }
+  .hm-bounty-title b {
+    font-size: 1em;
+  }
+  .hm-bounty-title span {
+    font-size: clamp(22px, 5vw, 30px);
+  }
+  .hm-roll-hat {
+    left: -22px;
+  }
+  .hm-bounty-foot {
+    background: none;
+    padding: 0;
+    color: var(--muted);
+  }
+  /* The chest leads, then how to earn, then who has. */
+  .hm-berries-grid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 560px;
+    margin: 0 auto;
+    gap: 44px;
+  }
+  .hm-berries-mid {
+    order: -1;
+  }
+  .hm-plank {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .hm-plank-title {
+    max-width: none;
+  }
+  .hm-plates {
+    width: 100%;
+  }
+  /* The steps run down the page under the map. */
+  .hm-route-stops {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    margin-top: 32px;
+  }
+}
+
+@media (max-width: 640px) {
+  .dock-plank {
+    height: 16px;
+  }
+  .dock-pitch {
+    font-size: 16px;
+  }
+  .dock-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .dock-actions .btn {
+    flex: 1;
+  }
+
+  .hm-now {
+    padding-top: 52px;
+  }
+  .hm-now-panel {
+    padding: 38px 12px 12px;
+    border-radius: 20px;
+  }
+  .hm-now-tab {
+    font-size: 19px;
+  }
+  .hm-berths {
+    gap: 10px;
+  }
+  .hm-berth {
+    padding: 14px 8px;
+  }
+  .hm-berth-top b {
+    font-size: 17px;
+  }
+  .hm-berth-main {
+    font-size: 17px;
+  }
+  .hm-berth-sub {
+    font-size: 13px;
+  }
+  .hm-flag {
+    padding-inline: 8px;
+    font-size: 11.5px;
+  }
+
+  .hm-bounty,
+  .hm-chart-wrap,
+  .hm-berries {
+    padding-top: 80px;
+  }
+  .hm-bounty-card {
+    border-radius: 20px;
+  }
+  .hm-bounty-sky {
+    aspect-ratio: 16 / 9;
+  }
+  .hm-bounty-body {
+    padding: 0 14px 26px;
+  }
+  .hm-roll li {
+    grid-template-columns: 42px minmax(0, 1fr) auto 70px;
+    gap: 8px;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+  .hm-roll li[data-first] {
+    font-size: 15.5px;
+  }
+  .hm-roll-wager {
+    font-size: 13px;
+  }
+  .hm-roll-prize,
+  .hm-roll li[data-first] .hm-roll-prize {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .hm-roll-hat {
+    top: -24px;
+    left: -14px;
+    width: 52px;
+  }
+  .hm-bounty-actions,
+  .hm-route-go {
+    width: 100%;
+  }
+  .hm-bounty-actions .btn,
+  .hm-route-go .btn {
+    flex: 1 1 100%;
+  }
+
+  .hm-chart {
+    padding: 34px 16px 30px;
+    border-radius: 18px;
+  }
+  .hm-chart::before {
+    inset: 6px;
+  }
+  .hm-chart-rose {
+    top: 14px;
+    left: 14px;
+    width: 54px;
+    height: 54px;
+    opacity: 0.6;
+  }
+  /* One island under another, with the course marked between them. */
+  .hm-ports {
+    gap: 0;
+  }
+  .hm-port {
+    flex-basis: 100%;
+  }
+  .hm-port + .hm-port::before {
+    content: '';
+    display: block;
+    width: 0;
+    height: 34px;
+    margin: 14px auto 6px;
+    border-left: 4px dashed #c8321f;
+  }
+  .hm-port p {
+    max-width: 30ch;
+  }
+
+  .hm-shelf li {
+    flex-basis: calc(50% - 8px);
+  }
+  .hm-shelf ul {
+    gap: 0 12px;
+    padding: 0 12px;
+  }
+  .hm-shelf ul::after {
+    flex-basis: calc(100% + 24px);
+    margin: 0 -12px;
+  }
+  /* Past two, the rest are a tap away: two stand on the shelf. */
+  .hm-shelf li:nth-child(n + 3) {
+    display: none;
+  }
+
+  .hm-fame {
+    padding-top: 64px;
+  }
+  .hm-plank {
+    padding: 18px 16px 20px;
+  }
+  .hm-plates {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .hm-route-pin {
+    border-width: 2px;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+  .social-grid {
+    gap: 16px 12px;
+  }
+  .social-grid li {
+    flex-basis: calc(50% - 6px);
+  }
+  .social-card {
+    padding: 0 10px 10px;
+  }
+  .social-card-name {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 430px) {
+  .hm-berths {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-berth,
+  .hm-ticket,
+  .hm-isle-art,
+  .hm-isle-board,
+  .hm-isle-coins {
+    transition: none;
+  }
+}

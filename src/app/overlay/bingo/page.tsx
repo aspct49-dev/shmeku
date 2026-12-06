@@ -1,0 +1,148 @@
+import type { Metadata } from 'next';
+
+import { Art } from '@/components/art';
+import { HOLD, readNumber, sizeOf, stillFresh, type Query } from '@/components/overlay/catalog';
+import { Chip, Frame, Head, SayInChat, longName, u } from '@/components/overlay/frame';
+import { SlotArt } from '@/components/overlay/SlotArt';
+import { BINGO_SIZE, findLine, nextSquare, paidCount, squareMissed, squareMultiplier } from '@/lib/bingo';
+import { formatMult } from '@/lib/bracket';
+import { allBingos } from '@/server/bingo';
+
+export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = { title: 'Slot Bingo Overlay' };
+
+/** The board in design pixels: three squares each way. The line is drawn from the same numbers. */
+const SQUARE = { w: 226, h: 196, gap: 13 };
+const BOARD = { w: SQUARE.w * 3 + SQUARE.gap * 2, h: SQUARE.h * 3 + SQUARE.gap * 2 };
+const centre = (index: number) => ({
+  x: (index % 3) * (SQUARE.w + SQUARE.gap) + SQUARE.w / 2,
+  y: Math.floor(index / 3) * (SQUARE.h + SQUARE.gap) + SQUARE.h / 2,
+});
+
+function listed(names: string[]): string {
+  if (names.length < 2) return names.join('');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/**
+ * /overlay/bingo: the 3×3 board while a bingo is being played, with the chat
+ * command to enter; before the board is drawn, how to enter; and the finished
+ * board for a few minutes afterwards (?hold=minutes, 10 unless said).
+ */
+export default async function BingoOverlay({ searchParams }: { searchParams: Promise<Query> }) {
+  const [q, bingos] = await Promise.all([searchParams, allBingos()]);
+  const hold = readNumber(q, HOLD);
+  const bingo =
+    bingos.find((b) => b.status === 'live') ??
+    bingos.find((b) => b.status === 'open') ??
+    bingos.find((b) => b.status === 'complete' && stillFresh(b.completedAt, hold)) ??
+    null;
+  if (!bingo) return null;
+
+  const size = sizeOf('bingo', q);
+  const title = `#${bingo.number} ${bingo.name}`;
+  const target = `${formatMult(bingo.target)} pays a square`;
+  const enter = <SayInChat command="!bingo" then="and a slot" />;
+
+  // Taking entries, no board yet (or a finished one that never had a board).
+  if (bingo.squares.length < BINGO_SIZE) {
+    if (bingo.status !== 'open') return null;
+    return (
+      <Frame name="bingo" size={size}>
+        <Head title={title}>{enter}</Head>
+        <section className="ov-card ov-in">
+          <Art name="chest-shut" className="ov-card-pic" eager />
+          <div className="ov-card-text" data-wrap>
+            <span className="ov-label">
+              <i className="ov-dot" aria-hidden />
+              Entries are open
+            </span>
+            <b className="ov-title">
+              {bingo.entered} entered for {BINGO_SIZE} squares
+            </b>
+            <span className="ov-sub">
+              A bonus of <b>{formatMult(bingo.target)}</b> or more pays its square, and three paid in a line is bingo
+            </span>
+          </div>
+        </section>
+      </Frame>
+    );
+  }
+
+  const done = bingo.status === 'complete';
+  const line = bingo.line ?? findLine(bingo.squares);
+  const paid = paidCount(bingo.squares);
+  const next = done || line ? null : nextSquare(bingo.squares);
+  const winners = line ? line.map((i) => bingo.squares.find((s) => s.index === i)?.player?.name).filter((n): n is string => Boolean(n)) : [];
+
+  // The stroke runs a little past the centres of its first and last square.
+  let stroke: { x1: number; y1: number; x2: number; y2: number } | null = null;
+  if (line && line.length > 1) {
+    const a = centre(line[0]);
+    const b = centre(line[line.length - 1]);
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const over = { x: ((b.x - a.x) / length) * 56, y: ((b.y - a.y) / length) * 56 };
+    stroke = { x1: a.x - over.x, y1: a.y - over.y, x2: b.x + over.x, y2: b.y + over.y };
+  }
+
+  return (
+    <Frame name="bingo" size={size}>
+      <Head title={title}>{line ? <Chip tone="live">Bingo</Chip> : <Chip>{target}</Chip>}</Head>
+
+      <ol
+        className="ovg-board"
+        style={{ width: u(BOARD.w), gridTemplateColumns: `repeat(3, ${u(SQUARE.w)})`, gridAutoRows: u(SQUARE.h), gap: u(SQUARE.gap) }}
+      >
+        {[...bingo.squares]
+          .sort((a, b) => a.index - b.index)
+          .map((s) => {
+            const x = squareMultiplier(s);
+            const who = s.player;
+            return (
+              // Keyed on the holder, so a square handed to someone new arrives afresh.
+              <li
+                key={`${s.index}:${who ? `${who.name}:${who.at}` : ''}`}
+                className="ovg-sq ov-in"
+                data-paid={s.paid || undefined}
+                data-next={s.index === next?.index || undefined}
+                data-line={line?.includes(s.index) || undefined}
+                data-empty={!who || undefined}
+              >
+                <div className="ovg-art">
+                  {who && <SlotArt name={who.slot} src={who.image} />}
+                  {s.index === next?.index && <span className="ovg-tag">Up Next</span>}
+                  {squareMissed(s) && (
+                    <span className="ovg-tag" data-tone="missed">
+                      Missed
+                    </span>
+                  )}
+                  {x !== null && <span className="ovg-x">{formatMult(x)}</span>}
+                  {s.paid && <span className="ovg-paid">Paid</span>}
+                </div>
+                <div className="ovg-who">
+                  <b data-long={who ? longName(who.name) : undefined}>{who ? who.name : 'Open square'}</b>
+                  <i>{who ? who.slot : 'Waiting for a player'}</i>
+                </div>
+              </li>
+            );
+          })}
+        {stroke && (
+          <li aria-hidden style={{ display: 'contents' }}>
+            <svg className="ovg-line" viewBox={`0 0 ${BOARD.w} ${BOARD.h}`}>
+              <line {...stroke} pathLength={1} />
+              <line {...stroke} pathLength={1} />
+            </svg>
+          </li>
+        )}
+      </ol>
+
+      <footer className="ovg-foot">
+        <b>
+          {paid} of {BINGO_SIZE} paid
+        </b>
+        {line ? <span>{winners.length ? `Bingo for ${listed(winners)}` : 'Bingo'}</span> : done ? <span>Finished without a line</span> : enter}
+      </footer>
+    </Frame>
+  );
+}

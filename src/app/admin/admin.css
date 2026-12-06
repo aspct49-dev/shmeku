@@ -1,0 +1,929 @@
+/*
+ * The admin panel: a work surface, not a poster. Dark cards, compact tables,
+ * small plain buttons. Gold marks the one thing to press next.
+ */
+
+.adm {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  gap: 32px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 32px 24px 96px;
+  min-height: 78vh;
+  align-items: start;
+}
+
+.adm-nav {
+  position: sticky;
+  top: calc(var(--header-h) + 20px);
+  align-self: start;
+  display: grid;
+  gap: 22px;
+}
+.adm-nav-group {
+  display: grid;
+  gap: 4px;
+}
+.adm-nav-group > span {
+  padding: 0 10px 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.adm-nav button {
+  height: 38px;
+  padding: 0 10px;
+  border: 1.5px solid transparent;
+  border-radius: 9px;
+  background: none;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--text);
+}
+.adm-nav button:hover {
+  background: var(--sea-800);
+}
+.adm-nav button[aria-current] {
+  border-color: #000;
+  background: var(--sea-700);
+  box-shadow: inset 0 2px 0 #3a6f9e;
+  color: #fff;
+}
+
+.adm-main > h1 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 30px;
+  color: var(--cream);
+}
+
+.adm-card {
+  margin-top: 18px;
+  padding: 18px 20px 20px;
+  border: 1.5px solid #000;
+  border-radius: 14px;
+  background: var(--sea-850);
+  box-shadow: inset 0 2px 0 #1b4266;
+}
+.adm-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+.adm-card h2 {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.adm-quiet {
+  font-size: 14px;
+  color: var(--muted);
+}
+.adm-card > .adm-quiet + * {
+  margin-top: 14px;
+}
+.adm-ok {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--straw);
+}
+.adm-error {
+  width: fit-content;
+  margin-top: 12px;
+  padding: 7px 12px;
+  border: 1.5px solid #000;
+  border-radius: 8px;
+  background: var(--red);
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+/* ------------------------------------------------------------------ forms */
+
+.adm-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  align-items: end;
+  gap: 12px 14px;
+}
+.adm-field {
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.adm-field--wide,
+.adm-check,
+.adm-form-actions {
+  grid-column: 1 / -1;
+}
+.adm input:not([type='checkbox']),
+.adm select {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 1.5px solid var(--sea-600);
+  border-radius: 8px;
+  background: var(--sea-950);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--text);
+}
+.adm input::placeholder {
+  color: #5f7d93;
+}
+.adm input:disabled,
+.adm select:disabled {
+  opacity: 0.5;
+}
+.adm-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  color: var(--text);
+}
+.adm-check input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--straw);
+}
+.adm-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+/* A short add-one-thing form: fields and its button on one line. */
+.adm-form--row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.adm-form--row .adm-field {
+  flex: 0 1 220px;
+}
+.adm-form--row .adm-form-actions {
+  margin-top: 0;
+}
+.adm-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.adm .adm-inline select {
+  width: auto;
+}
+.adm .adm-search {
+  width: min(280px, 100%);
+}
+
+.adm-btn {
+  height: 36px;
+  padding: 0 14px;
+  border: 1.5px solid #000;
+  border-radius: 8px;
+  background: var(--sea-700);
+  box-shadow: inset 0 2px 0 #3a6f9e;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+}
+.adm-btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.adm-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.adm-btn--go {
+  background: var(--straw);
+  box-shadow: inset 0 2px 0 var(--straw-hi);
+  color: var(--ink);
+}
+.adm-btn--danger {
+  background: var(--red-lo);
+  box-shadow: inset 0 2px 0 var(--red);
+}
+
+/* ------------------------------------------------------------------ lists */
+
+.adm-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 18px;
+}
+.adm-tabs button {
+  height: 34px;
+  padding: 0 13px;
+  border: 1.5px solid #000;
+  border-radius: 999px;
+  background: var(--sea-800);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.adm-tabs button[aria-selected='true'] {
+  background: var(--straw);
+  color: var(--ink);
+}
+
+.adm-table-wrap {
+  margin-top: 14px;
+  overflow-x: auto;
+}
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+.adm-table th {
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: left;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.adm-table td {
+  padding: 9px 10px;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  vertical-align: middle;
+}
+.adm-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.adm-log {
+  margin-top: 14px;
+}
+.adm-log li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  font-size: 14.5px;
+}
+.adm-log time {
+  flex: none;
+  width: 108px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.adm-log span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.adm-checks {
+  display: grid;
+  gap: 8px;
+  font-size: 14.5px;
+}
+.adm-checks li {
+  padding-left: 26px;
+  background: radial-gradient(circle at 8px 11px, var(--red) 5px, transparent 6px);
+}
+.adm-checks li[data-ok] {
+  background: radial-gradient(circle at 8px 11px, #4fd27c 5px, transparent 6px);
+}
+
+/* The four things to glance at on the way in. */
+.adm-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.adm-tile {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1.5px solid #000;
+  border-radius: 14px;
+  background: var(--sea-850);
+  box-shadow: inset 0 2px 0 #1b4266;
+  text-align: left;
+}
+button.adm-tile:hover {
+  background: var(--sea-800);
+}
+.adm-tile[data-waiting] {
+  border-color: var(--straw);
+}
+.adm-tile b {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 26px;
+  color: var(--straw);
+  text-transform: capitalize;
+}
+.adm-tile span {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* ------------------------------------------- battle and hunt editors */
+
+.adm-intro {
+  max-width: 76ch;
+  margin-top: 10px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* Saved / live / stage, at the right of a card's title. */
+.adm-card-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 10px;
+}
+.adm-save {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.adm-save[data-state='saved'] {
+  color: #6fdc97;
+}
+.adm-save[data-state='error'] {
+  color: var(--red-hi);
+}
+.adm-pill {
+  padding: 2px 10px 3px;
+  border: 1.5px solid #000;
+  border-radius: 999px;
+  background: var(--sea-700);
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.adm-pill::first-letter {
+  text-transform: uppercase;
+}
+.adm-pill[data-tone='live'] {
+  background: var(--red);
+  color: #fff;
+}
+.adm-pill[data-tone='ok'] {
+  background: var(--straw);
+  color: var(--ink);
+}
+
+/* One of a few: a row of buttons, the chosen one in gold. */
+.adm-seg {
+  display: flex;
+  height: 38px;
+  border: 1.5px solid var(--sea-600);
+  border-radius: 8px;
+  background: var(--sea-950);
+  overflow: hidden;
+}
+.adm-seg button {
+  flex: 1;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.adm-seg button + button {
+  border-left: 1.5px solid var(--sea-600);
+}
+.adm-seg button:hover:not(:disabled, [aria-checked='true']) {
+  color: var(--text);
+}
+.adm-seg button[aria-checked='true'] {
+  background: var(--straw);
+  color: var(--ink);
+}
+.adm-seg button:disabled {
+  cursor: default;
+}
+
+/* Every battle, one row each; the open one is marked. */
+.adm-list {
+  display: grid;
+  gap: 6px;
+}
+.adm-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.adm-list button {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1px 12px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1.5px solid transparent;
+  border-radius: 9px;
+  background: var(--sea-800);
+  text-align: left;
+  color: var(--text);
+}
+.adm-list button:hover {
+  background: var(--sea-700);
+}
+.adm-list button[aria-current] {
+  border-color: var(--straw);
+}
+.adm-list button b {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.adm-list button > span:not(.adm-pill) {
+  grid-column: 1;
+  font-size: 13px;
+  color: var(--muted);
+}
+.adm-list .adm-pill {
+  grid-area: 1 / 2 / span 2;
+}
+
+.adm-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+@media (max-width: 640px) {
+  .adm-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.adm-stat {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 12px 10px;
+  border-radius: 9px;
+  background: var(--sea-950);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+.adm-stat span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.adm-stat b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.adm-stat[data-tone='gold'] b {
+  color: var(--straw);
+}
+.adm-stat[data-tone='up'] b {
+  color: #6fdc97;
+}
+.adm-stat[data-tone='down'] b {
+  color: var(--red-hi);
+}
+.adm-stats + .adm-quiet,
+.hn-wins + .adm-quiet {
+  margin-top: 14px;
+}
+
+.adm-log--scroll {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.adm-paste {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.adm textarea {
+  width: 100%;
+  max-width: 560px;
+  padding: 9px 10px;
+  border: 1.5px solid var(--sea-600);
+  border-radius: 8px;
+  background: var(--sea-950);
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text);
+  resize: vertical;
+}
+.adm textarea::placeholder {
+  color: #5f7d93;
+}
+/* The bracket is as wide as its rounds: it scrolls inside its card. */
+.adm-card .br {
+  margin-top: 16px;
+}
+
+/* ------------------------------------------------------------ hunt editor */
+
+.hn-wins {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.hn-win {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--sea-950);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+.hn-win-text {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.hn-win-text span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.hn-win-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14.5px;
+}
+.hn-win-value {
+  flex: none;
+  font-size: 14.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--straw);
+}
+
+.hn-scroll {
+  overflow-x: auto;
+}
+.hn-rows {
+  display: grid;
+  gap: 4px;
+  min-width: 700px;
+}
+.hn-row {
+  display: grid;
+  grid-template-columns: 26px 40px minmax(0, 1fr) 92px 112px 70px 96px;
+  align-items: center;
+  column-gap: 10px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--sea-800);
+  font-variant-numeric: tabular-nums;
+}
+.hn-row--head {
+  padding-block: 0 2px;
+  background: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.hn-row[data-current] {
+  box-shadow: inset 0 0 0 1.5px var(--straw);
+}
+.hn-n {
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--muted);
+}
+.hn-main {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.hn-game {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.hn-game b,
+.hn-main > i {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hn-game b {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.hn-main > i {
+  min-height: 1em;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.adm .hn-row input.hn-num {
+  height: 34px;
+  padding: 0 8px;
+  text-align: right;
+}
+.adm .hn-row[data-current] input.hn-num:last-of-type {
+  border-color: var(--straw);
+}
+.hn-x {
+  font-size: 14.5px;
+  font-weight: 800;
+  text-align: right;
+}
+.hn-x[data-none] {
+  font-weight: 500;
+  color: var(--muted);
+}
+.hn-x[data-big] {
+  color: var(--straw);
+}
+.hn-row--head .hn-x {
+  font-size: inherit;
+  font-weight: inherit;
+}
+.hn-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.hn-actions button {
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid #000;
+  border-radius: 7px;
+  background: var(--sea-700);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+}
+.hn-actions button:hover:not(:disabled) {
+  filter: brightness(1.2);
+}
+.hn-actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.hn-actions button[data-remove]:hover {
+  background: var(--red-lo);
+  color: #fff;
+}
+/* On a phone each bonus is two lines: the slot, then its bet, payout and multiplier. */
+@media (max-width: 640px) {
+  .hn-rows {
+    min-width: 0;
+  }
+  .hn-row--head {
+    display: none;
+  }
+  .hn-row {
+    grid-template-columns: 22px 36px minmax(0, 1fr) 92px;
+    row-gap: 6px;
+  }
+  .hn-row .slot-art {
+    width: 36px;
+    height: 36px;
+  }
+  .hn-row > input:nth-of-type(1) {
+    grid-area: 2 / 1 / auto / 3;
+  }
+  .hn-row > input:nth-of-type(2) {
+    grid-area: 2 / 3;
+  }
+  .hn-x {
+    grid-area: 2 / 4;
+  }
+  .hn-actions {
+    grid-area: 1 / 4;
+  }
+}
+
+/* ------------------------------------------------- slot calls and the bot */
+
+a.adm-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.adm code {
+  padding: 1px 6px 2px;
+  border-radius: 5px;
+  background: var(--sea-950);
+  font-size: 13px;
+  color: var(--straw);
+  overflow-wrap: anywhere;
+}
+.adm-card > p:not([class]) {
+  font-size: 14.5px;
+}
+.cl-gap {
+  margin-top: 12px;
+}
+
+.cl-rows {
+  display: grid;
+  gap: 4px;
+}
+.cl-row {
+  display: grid;
+  grid-template-columns: 26px 40px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--sea-800);
+}
+.cl-row[data-quiet] {
+  opacity: 0.6;
+}
+.cl-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cl-actions .adm-btn {
+  height: 32px;
+  padding: 0 11px;
+}
+.cl-result {
+  margin-right: 6px;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--straw);
+}
+.cl-result[data-none] {
+  font-weight: 600;
+  color: var(--muted);
+}
+.cl-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--sea-950);
+  box-shadow: inset 0 0 0 1.5px var(--straw);
+}
+.cl-now .slot-art {
+  width: 52px;
+  height: 52px;
+}
+.cl-now .hn-game b {
+  font-size: 17px;
+}
+
+.cl-urls {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  font-size: 14.5px;
+}
+.cl-urls dt {
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.cl-urls dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 640px) {
+  .cl-row {
+    grid-template-columns: 22px 36px minmax(0, 1fr);
+    row-gap: 6px;
+  }
+  .cl-row .slot-art {
+    width: 36px;
+    height: 36px;
+  }
+  .cl-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+/* ------------------------------------------------------------------- gate */
+
+.adm-gate {
+  display: grid;
+  place-items: center;
+  min-height: 56vh;
+  padding: 40px 24px;
+}
+.adm-gate-card {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-width: 520px;
+  margin: 0;
+  padding: 26px;
+}
+.adm-gate-card h1 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  font-size: 28px;
+  color: var(--cream);
+}
+.adm-gate-card p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.adm-gate-card b {
+  color: var(--text);
+}
+.adm-gate-card code {
+  font-size: 13px;
+  color: var(--straw);
+}
+
+@media (max-width: 860px) {
+  .adm {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 20px 16px 72px;
+  }
+  .adm-nav {
+    position: static;
+    display: flex;
+    gap: 8px;
+    padding-bottom: 6px;
+    overflow-x: auto;
+  }
+  .adm-nav-group {
+    display: flex;
+    gap: 4px;
+  }
+  .adm-nav-group > span {
+    display: none;
+  }
+  .adm-nav button {
+    white-space: nowrap;
+  }
+  .adm-log time {
+    width: 92px;
+  }
+}
+
+/* ---- Berries for chatting (src/admin/People.tsx, ChatBerries): the status lines under the form ---- */
+.adm-earn-status {
+  display: grid;
+  gap: 7px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1.5px dashed var(--sea-600);
+  font-size: 14px;
+  color: var(--muted);
+}
+.adm-earn-status li {
+  padding-left: 24px;
+  background: radial-gradient(circle at 7px 10px, var(--sea-600) 4.5px, transparent 5.5px);
+}
+.adm-earn-status li[data-ok] {
+  background: radial-gradient(circle at 7px 10px, var(--straw) 4.5px, transparent 5.5px);
+  color: var(--text);
+}
+/* ---- end of Berries for chatting ---- */
