@@ -65,7 +65,7 @@ export const SITE = {
  */
 export const SOCIALS: Record<'kick' | 'x' | 'youtube' | 'discord', string> = {
   kick: 'https://kick.com/shmeku',
-  x: 'https://x.com/shmeku',
+  x: 'https://x.com/shmekuuuu',
   youtube: '',
-  discord: '',
+  discord: 'https://discord.gg/njqTqN3JY',
 };
