@@ -29,11 +29,14 @@ const ORDERS = 'shopOrders';
 const MAX_ORDERS = 5000;
 const STATUSES: OrderStatus[] = ['pending', 'approved', 'rejected', 'cancelled'];
 
-/** What the shop opens with. An admin changes these in the panel. */
+/**
+ * What the shop opens with: two examples, so the shelf is not bare on day one.
+ * Every reward is the admins' to make: they add, change and remove items in
+ * the panel, these two included.
+ */
 const SEED: ShopItem[] = [
   { id: 'tip-5', name: '$5 Roobet tip', blurb: 'A $5 tip, sent to your Roobet account.', cost: 750, stock: null, art: 'coin', image: null, needsRoobet: true, hidden: false, order: 0 },
   { id: 'tip-15', name: '$15 Roobet tip', blurb: 'A $15 tip, sent to your Roobet account.', cost: 2000, stock: null, art: 'chest-shut', image: null, needsRoobet: true, hidden: false, order: 1 },
-  { id: 'slot-pick', name: 'Pick the next slot', blurb: 'Shmeku plays the slot you choose, live on stream.', cost: 500, stock: null, art: 'map', image: null, needsRoobet: false, hidden: false, order: 2 },
 ];
 
 const sorted = (list: ShopItem[]) => [...list].sort((a, b) => a.order - b.order);

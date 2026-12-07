@@ -9,6 +9,7 @@ import { HomeHero } from '@/components/HomeHero';
 import { SocialCards } from '@/components/SocialCards';
 import { LiveRefresh } from '@/components/StreamActions';
 import { hallOfFame } from '@/lib/records';
+import { seasonAt } from '@/lib/season';
 import { currentPeriod, getStandings } from '@/lib/standings';
 import type { SlotCalls } from '@/lib/types';
 import { publicBattles } from '@/server/battles';
@@ -64,7 +65,7 @@ export default async function HomePage() {
   return (
     <>
       <LiveRefresh seconds={15} />
-      <HomeHero />
+      <HomeHero season={seasonAt()} />
       <OnStream pulse={pulse} stream={stream} />
       <Bounty standings={standings} period={period} />
       <SeaChart pulse={pulse} items={items} />

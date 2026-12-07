@@ -6,11 +6,21 @@ import type { CSSProperties } from 'react';
  * chests, the hat, the coin and the map. (The wanted poster is a CSS
  * background, and the two scenes are loops: see Loop.tsx.)
  *
+ * The wordmark is the name, hand-lettered in the same style, with the straw
+ * hat on the K. It comes in two sizes: the large one for the hero, the small
+ * one for the header and footer.
+ *
+ * The emblem is also painted for each season (lib/season.ts): the same skull
+ * in that season's hat.
+ *
  * Each is listed here with its real size, so an image reserves its space
  * before it loads and nothing on the page jumps.
  */
 const ART = {
-  emblem: [512, 461],
+  emblem: [512, 411],
+  'emblem-christmas': [512, 404],
+  wordmark: [1400, 456],
+  'wordmark-sm': [520, 169],
   'chest-open': [800, 734],
   'chest-shut': [640, 537],
   hat: [480, 330],

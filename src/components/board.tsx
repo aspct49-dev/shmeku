@@ -3,6 +3,7 @@ import { BOARD } from '@/lib/site';
 import type { Entrant } from '@/lib/standings';
 import { Art } from './art';
 import { StarIcon, TrophyIcon } from './icons';
+import { Loop } from './Loop';
 
 /**
  * The pieces of the leaderboard: the wanted poster, the ranking row and the
@@ -10,8 +11,8 @@ import { StarIcon, TrophyIcon } from './icons';
  *
  * The top three are posters nailed to a noticeboard, because a bounty is what a
  * wager total looks like in this world: a name, a face, a sum. The sheet itself
- * is a picture (torn paper, WANTED across the top, an empty frame); everything
- * that changes is real text set over it. Sizes inside a poster are in `em` of
+ * is a picture (torn paper, WANTED across the top, an empty frame); the face is
+ * a short loop in that frame, and everything that changes is real text set over it. Sizes inside a poster are in `em` of
  * the poster's own unit (see leaderboard.css), so it scales as one object from
  * its design size down to a phone.
  */
@@ -21,6 +22,12 @@ const TONES: Tone[] = ['gold', 'silver', 'bronze'];
 
 /** What the top three are called on their posters. */
 const TITLES = ['Pirate King', 'Emperor', 'Warlord'];
+
+/**
+ * The face on each poster. It is the rank's, not the player's: all the site
+ * knows of a player is a masked name, so first place is always the same captain.
+ */
+const FACES = ['wanted-1', 'wanted-2', 'wanted-3'] as const;
 
 const initial = (name: string) => (name.replace(/[^a-z0-9]/gi, '')[0] ?? '?').toUpperCase();
 
@@ -39,9 +46,7 @@ export function Podium({ entrants }: { entrants: Entrant[] }) {
               <span className="poster-nail" aria-hidden />
               {i === 0 && <Art name="hat" className="poster-hat" />}
               <div className="poster-photo">
-                <span className="poster-initial" aria-hidden>
-                  {e ? initial(e.name) : '?'}
-                </span>
+                <Loop name={e ? FACES[i] : 'wanted-open'} />
                 <span className="poster-seal">
                   <span>{ordinal(i + 1)}</span>
                 </span>

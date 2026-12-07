@@ -76,8 +76,8 @@ export default async function AccountPage() {
         <section className="sheet" aria-labelledby="roobet-title">
           <h2 id="roobet-title">Your {ROOBET.name} Name</h2>
           <p className="quiet-on-paper">
-            Tips and prizes are sent to this {ROOBET.name} account, so type it exactly as it is on {ROOBET.name}. It is
-            shown to {SITE.name} and the mods only.
+            Tips and prizes are sent to this {ROOBET.name} account, and what it wagers under code {ROOBET.code} earns Berries from the
+            moment you add it, so type it exactly as it is on {ROOBET.name}. It is shown to {SITE.name} and the mods only.
           </p>
           <RoobetForm current={player?.roobet ?? null} />
         </section>

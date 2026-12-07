@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
+import { inSeason, type Season } from '@/lib/season';
 import { SITE } from '@/lib/site';
 import { AccountButton } from './AccountButton';
 import { Art } from './art';
@@ -28,7 +29,7 @@ const AFTER: NavLink[] = [
   { href: '/calls', label: 'Slot Calls' },
 ];
 
-export function SiteHeader() {
+export function SiteHeader({ season = null }: { season?: Season | null }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [games, setGames] = useState(false);
@@ -70,8 +71,8 @@ export function SiteHeader() {
     <header className="header">
       <div className="wrap header-inner">
         <Link className="brand" href="/" aria-label={`${SITE.name}, home`}>
-          <Art name="emblem" className="brand-mark" eager />
-          <span>{SITE.name}</span>
+          <Art name={inSeason('emblem', season)} className="brand-mark" eager />
+          <Art name="wordmark-sm" className="brand-word" eager />
         </Link>
 
         <nav className="nav" id="site-nav" aria-label="Main" data-open={open}>

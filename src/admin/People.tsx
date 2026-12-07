@@ -35,6 +35,14 @@ export function Berries() {
     void log.reload();
   }
 
+  /** A Roobet name sits on one account only: this takes it off, so its real owner can add it. */
+  async function freeRoobet(player: string, roobet: string) {
+    if (!window.confirm(`Take the Roobet name ${roobet} off ${player}'s account?`)) return;
+    setDone('');
+    const ok = await action.run(() => api('/api/admin/players/roobet', { name: player }));
+    if (ok) void players.reload();
+  }
+
   return (
     <>
       <Card title="Give or Take Berries">
@@ -102,6 +110,11 @@ export function Berries() {
                       <button type="button" className="adm-btn" onClick={() => setName(p.name)}>
                         Pick
                       </button>
+                      {p.roobet && (
+                        <button type="button" className="adm-btn" disabled={action.busy} onClick={() => freeRoobet(p.name, p.roobet!)}>
+                          Free Roobet name
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -121,8 +134,8 @@ export function Berries() {
             {log.data.log.slice(0, 40).map((l) => (
               <li key={l.id}>
                 <time>{when(l.at)}</time>
-                {l.kind === 'chat' ? (
-                  // One line for half an hour of chat: `kick` is how many were paid, `delta` what they got between them.
+                {l.kind === 'chat' || (l.kind === 'wager' && / players$/.test(l.kick)) ? (
+                  // One line for half an hour of chat, or one look at Roobet: `kick` is how many were paid, `delta` what they got between them.
                   <span>
                     <b>{l.kick}</b> +{count(l.delta)} in all ({l.reason.charAt(0).toLowerCase() + l.reason.slice(1)})
                   </span>
@@ -154,6 +167,8 @@ type EarnSettings = {
   hangIdleMinutes: number;
   subAmount: number;
   giftAmount: number;
+  wagerAmount: number;
+  wagerStep: number;
 };
 type Earn = {
   settings: EarnSettings;
@@ -168,10 +183,11 @@ type Earn = {
     subsSeen: number;
     lastSub: { at: number; text: string } | null;
     bot: string | null;
+    wager: { ready: boolean; linked: number; paid: number; checkedAt: number | null; error: string | null };
   };
 };
 
-/** The figures of the three rules, in the order they are set out. A rule set to 0 is switched off. */
+/** The figures of the four rules, in the order they are set out. A rule set to 0 is switched off. */
 const FIGURES = [
   { key: 'chatAmount', label: 'Chat: Berries per message' },
   { key: 'chatGapSeconds', label: 'Chat: seconds between paid messages' },
@@ -180,6 +196,8 @@ const FIGURES = [
   { key: 'hangIdleMinutes', label: 'Hanging out: longest silence, in minutes' },
   { key: 'subAmount', label: 'Berries per sub' },
   { key: 'giftAmount', label: 'Berries per gifted sub' },
+  { key: 'wagerAmount', label: 'Roobet wagers: Berries per payout' },
+  { key: 'wagerStep', label: 'Roobet wagers: dollars wagered for each payout' },
 ] as const;
 type Figure = (typeof FIGURES)[number]['key'];
 type EarnDraft = { enabled: boolean; onlyLive: boolean } & Record<Figure, string>;
@@ -197,6 +215,8 @@ const draftOf = (s: EarnSettings): EarnDraft => ({
   hangIdleMinutes: String(s.hangIdleMinutes),
   subAmount: String(s.subAmount),
   giftAmount: String(s.giftAmount),
+  wagerAmount: String(s.wagerAmount),
+  wagerStep: String(s.wagerStep),
 });
 
 /** How viewers earn Berries on stream: a message, an hour in chat, a sub. The switch, the figures, and what it has paid today. */
@@ -258,8 +278,8 @@ function ChatBerries({ onPaid }: { onPaid: () => void }) {
   return (
     <Card title="Earning Berries" aside={<Pill tone={settings.enabled && !waiting ? 'ok' : 'off'}>{!settings.enabled ? 'Off' : waiting ? 'On, waiting for the stream' : 'On, paying'}</Pill>}>
       <p className="adm-quiet">
-        Viewers earn for a message, for every hour they stay in chat, and for a sub or a gifted sub. Set a figure to 0 to switch that rule off. The bot&apos;s account and the
-        streamer&apos;s are never paid, and a day ends at midnight UTC.
+        Viewers earn for a message, for every hour they stay in chat, for a sub or a gifted sub, and for what they wager on Roobet under the code. Set a figure to 0 to switch
+        that rule off. The bot&apos;s account and the streamer&apos;s are never paid, and a day ends at midnight UTC.
       </p>
       <form className="adm-form" onSubmit={save}>
         <label className="adm-check">
@@ -310,6 +330,15 @@ function ChatBerries({ onPaid }: { onPaid: () => void }) {
               ? `Last sub paid at ${clock(status.lastSub.at)}: ${status.lastSub.text}`
               : 'Subs and gifted subs on Kick are being listened for. None has come in since the server started.'
             : 'Kick chat is not connected, so a sub cannot be heard. See Chat Bot.'}
+        </li>
+        <li data-ok={(status.wager.ready && !status.wager.error && settings.wagerAmount > 0) || undefined}>
+          {settings.wagerAmount === 0
+            ? 'Wagers on Roobet earn nothing while that figure is 0.'
+            : !status.wager.ready
+              ? 'The Roobet token is not set, so wagers cannot be read and earn nothing.'
+              : status.wager.error
+                ? `Roobet could not be read at ${status.wager.checkedAt ? clock(status.wager.checkedAt) : 'the last try'} (${status.wager.error}). It is tried again every 10 minutes.`
+                : `Wagers: ${berryWord(status.wager.paid)} paid this month. ${status.wager.linked === 1 ? '1 player has' : `${count(status.wager.linked)} players have`} a Roobet name on their account; a player is paid for what they wager after adding it. Roobet is read every 10 minutes${status.wager.checkedAt ? `, last at ${clock(status.wager.checkedAt)}` : ''}.`}
         </li>
         <li data-ok={Boolean(status.bot) || undefined}>
           {status.bot

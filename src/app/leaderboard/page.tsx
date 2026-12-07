@@ -8,6 +8,7 @@ import { Loop } from '@/components/Loop';
 import { RoobetButton } from '@/components/RoobetButton';
 import { RulesDialog } from '@/components/RulesDialog';
 import { dayLabel, formatCount, formatMoney, monthLabel, ordinal } from '@/lib/format';
+import { inSeason, seasonAt } from '@/lib/season';
 import { BOARD, PAID_PLACES, PRIZE_POOL, ROOBET } from '@/lib/site';
 import { currentPeriod, getStandings, previousPeriod } from '@/lib/standings';
 
@@ -41,7 +42,7 @@ export default async function LeaderboardPage() {
   return (
     <div className="lb">
       <section className="lb-hero">
-        <Loop name="flag" className="lb-sky" priority />
+        <Loop name={inSeason('flag', seasonAt())} className="lb-sky" priority />
         <div className="lb-hero-inner">
           <div className="lb-head">
             <h1 className="lb-title">

@@ -149,6 +149,11 @@ export default function PrivacyPage() {
             did. The top earners are shown publicly, by Kick name.
           </p>
           <p>
+            If you put your {ROOBET.name} name on your account, the server looks up what that {ROOBET.name} account has wagered under the code
+            this month, to pay the Berries wagering earns. It keeps, against the {ROOBET.name} account&apos;s id, how much of the month&apos;s
+            wager has been paid for. Take the name off your account and it stops being looked up.
+          </p>
+          <p>
             A shop order keeps your Kick name, your {ROOBET.name} name at the time, the item, what it cost, any note you wrote, and what was
             decided and by whom. You, {streamer} and the mods see your orders; other visitors do not.
           </p>

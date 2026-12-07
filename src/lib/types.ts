@@ -77,7 +77,7 @@ export type BerryEntry = {
   at: number;
   kick: string;
   delta: number;
-  kind: 'admin' | 'redeem' | 'refund' | 'hunt' | 'bingo' | 'provider' | 'chat' | 'sub';
+  kind: 'admin' | 'redeem' | 'refund' | 'hunt' | 'bingo' | 'provider' | 'chat' | 'sub' | 'wager';
   reason: string;
   by: string;
 };

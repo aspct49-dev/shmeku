@@ -296,16 +296,11 @@ button {
   width: 52px;
   height: auto;
 }
-.brand span,
-.footer-logo span {
-  font-family: var(--font-display), sans-serif;
-  font-size: 26px;
-  line-height: 1;
-  letter-spacing: 0.01em;
-  color: var(--cream);
-  -webkit-text-stroke: 4px var(--ink);
-  paint-order: stroke fill;
-  text-shadow: 0 2px 0 var(--ink);
+/* The name, as the wordmark. */
+.brand-word {
+  flex: none;
+  width: auto;
+  height: 40px;
 }
 
 .nav {
@@ -687,8 +682,8 @@ button {
 .footer-logo .brand-mark {
   width: 62px;
 }
-.footer-logo span {
-  font-size: 30px;
+.footer-logo .brand-word {
+  height: 48px;
 }
 .footer-marks {
   display: flex;
@@ -856,7 +851,7 @@ button {
   .header-inner {
     gap: 10px;
   }
-  .brand span {
+  .brand .brand-word {
     display: none;
   }
   .brand-mark {

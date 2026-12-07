@@ -1,31 +1,42 @@
 import Link from 'next/link';
 
 import { formatMoney } from '@/lib/format';
+import { inSeason, type Season } from '@/lib/season';
 import { BOARD, PAID_PLACES, PRIZE_POOL, ROOBET, SITE } from '@/lib/site';
+import { Art } from './art';
 import { Loop } from './Loop';
 import { RoobetButton } from './RoobetButton';
 
 /**
  * Open sea under a clear sky, with the ship riding the swell and the name
- * across the sky above her. The scene is one looping film; the name is real
- * text set over the part of the sky the picture leaves empty for it.
+ * across the sky above her. The scene is one looping film; the name sits over
+ * the part of the sky the picture leaves empty for it.
+ *
+ * On the front page the name is the wordmark, a picture whose alt text is the
+ * name. Anywhere else (the 404) it is a word set in the display face.
  *
  * Below it is the dock: a plank along the top, and on its face the pitch and
  * the two ways on.
  */
-export function Seascape({ word }: { word: string }) {
+export function Seascape({ word, mark = false, season = null }: { word: string; mark?: boolean; season?: Season | null }) {
   return (
     <section className="hero">
-      <Loop name="hero" priority />
-      <h1 className="hero-word">{word}</h1>
+      <Loop name={inSeason('hero', season)} priority />
+      {mark ? (
+        <h1 className="hero-mark">
+          <Art name="wordmark" alt={word} eager />
+        </h1>
+      ) : (
+        <h1 className="hero-word">{word}</h1>
+      )}
     </section>
   );
 }
 
-export function HomeHero() {
+export function HomeHero({ season = null }: { season?: Season | null }) {
   return (
     <>
-      <Seascape word={SITE.name} />
+      <Seascape word={SITE.name} mark season={season} />
 
       <section className="dock">
         <div className="dock-plank" aria-hidden />

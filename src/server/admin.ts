@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { Mod } from '@/lib/types';
+import type { Mod, Player } from '@/lib/types';
 import { logActivity, recentActivity } from './activity';
 import { adminNames, allPlayers, isAdmin, kickReady, listMods } from './auth';
 import { allBattles } from './battles';
@@ -15,6 +15,7 @@ import { update } from './store';
  *
  *   GET  /api/admin/overview        what is waiting, and whether login is set up
  *   GET  /api/admin/players?q=      accounts and Berry balances
+ *   POST /api/admin/players/roobet  { name }  take the Roobet name off that account
  *   POST /api/admin/berries         { name, delta, reason }  give (+) or take (−)
  *   GET  /api/admin/berries/log     the last changes
  *   GET  /api/admin/mods            · POST { add: name } | { remove: name }
@@ -66,6 +67,26 @@ export const handleAdmin: Handler = async (ctx) => {
       .filter((r) => !q || r.name.toLowerCase().includes(q) || (r.roobet ?? '').toLowerCase().includes(q))
       .sort((a, b) => b.berries - a.berries || a.name.localeCompare(b.name));
     return json(200, { players: rows.slice(0, 200), total: rows.length });
+  }
+
+  // A Roobet name can be on one account only, so this frees one that was claimed by mistake.
+  if (path === '/api/admin/players/roobet') {
+    needPost(ctx);
+    const name = kickName(body.name);
+    let had = false;
+    await update<Player[]>(
+      'players',
+      (list) =>
+        list.map((p) => {
+          if (p.name.toLowerCase() !== name.toLowerCase() || !p.roobet) return p;
+          had = true;
+          return { ...p, roobet: null };
+        }),
+      [],
+    );
+    if (!had) throw new InputError(`${name} has no Roobet name on their account.`, 404);
+    logActivity(ctx.actor, `Took the Roobet name off ${name}'s account`);
+    return json(200, { ok: true });
   }
 
   if (path === '/api/admin/berries') {

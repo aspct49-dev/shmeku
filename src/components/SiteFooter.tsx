@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { inSeason, type Season } from '@/lib/season';
 import { ROOBET, SITE } from '@/lib/site';
 import { Art } from './art';
 import { CHANNELS } from './channels';
@@ -9,15 +10,15 @@ import { CHANNELS } from './channels';
  * from the bottom edge. Brand, the 18+ and BeGambleAware marks and the
  * disclaimers on the left; link columns on the right; the legal line beneath.
  */
-export function SiteFooter() {
+export function SiteFooter({ season = null }: { season?: Season | null }) {
   return (
     <footer className="footer">
       <div className="footer-card">
         <div className="footer-top">
           <div className="footer-brand">
             <Link href="/" className="footer-logo" aria-label={`${SITE.name}, home`}>
-              <Art name="emblem" className="brand-mark" />
-              <span>{SITE.name}</span>
+              <Art name={inSeason('emblem', season)} className="brand-mark" />
+              <Art name="wordmark-sm" className="brand-word" />
             </Link>
 
             <div className="footer-marks">

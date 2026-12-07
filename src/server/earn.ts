@@ -1,6 +1,10 @@
 import 'server-only';
 
+import { fetchRoobetRows, roobetToken, type RoobetRow } from '@/lib/roobet';
+import { BOARD, ROOBET } from '@/lib/site';
+import { currentPeriod, periodAt } from '@/lib/standings';
 import { logActivity } from './activity';
+import { allPlayers } from './auth';
 import { adjustBerries, balanceOf, creditBatch } from './berries';
 import { onChat, onSub, parseCommand, subsSeen } from './chatbus';
 import type { EarnRule } from '@/lib/types';
@@ -10,7 +14,7 @@ import { channelSlug, chatStatus, isLive, liveStatus } from './kick/chat';
 import { read, update } from './store';
 
 /**
- * How viewers earn Berries on stream. Three rules, each with its own figures:
+ * How viewers earn Berries. Four rules, each with its own figures:
  *
  *   Chat on stream   `chatAmount` for a message, at most one paid message every
  *                    `chatGapSeconds`, and no more than `chatDailyCap` a day.
@@ -20,6 +24,9 @@ import { read, update } from './store';
  *                    counted, and the clock picks up at the next message.
  *   Sub or gift      `subAmount` for subscribing (a renewal counts), and
  *                    `giftAmount` to the gifter for every sub they gift.
+ *   Wager on Roobet  `wagerAmount` for every `wagerStep` dollars wagered under
+ *                    the code, to players who have put their Roobet name on
+ *                    their account. See "wagers" below.
  *
  * Chat and hanging out are paid only while the stream is live, unless
  * `onlyLive` is off. Subs are paid whenever they happen. The bot's own account
@@ -57,6 +64,9 @@ const ROLL_MS = 30 * 60_000;
 const HOUR_MS = 60 * 60_000;
 const ASK_GAP_MS = 30_000;
 const MAX_VIEWERS = 20_000;
+const WAGER_TABLE = 'earnWager';
+/** How often Roobet is asked what has been wagered. Roobet itself only updates hourly. */
+const WAGER_MS = 10 * 60_000;
 
 export type EarnSettings = {
   enabled: boolean;
@@ -68,6 +78,9 @@ export type EarnSettings = {
   hangIdleMinutes: number;
   subAmount: number;
   giftAmount: number;
+  /** Berries for every `wagerStep` dollars wagered on Roobet. 0 turns the rule off. */
+  wagerAmount: number;
+  wagerStep: number;
 };
 
 export const EARN_DEFAULTS: EarnSettings = {
@@ -80,6 +93,8 @@ export const EARN_DEFAULTS: EarnSettings = {
   hangIdleMinutes: 15,
   subAmount: 25,
   giftAmount: 25,
+  wagerAmount: 10,
+  wagerStep: 50,
 };
 
 const KEYS = Object.keys(EARN_DEFAULTS) as (keyof EarnSettings)[];
@@ -98,8 +113,19 @@ type Viewer = {
 };
 type Day = { day: string; viewers: Record<string, Viewer>; paid: { chat: number; hang: number; subs: number } };
 
+/**
+ * What Roobet wagers have paid in the month running, by Roobet id.
+ *
+ * `base` is what a player had already wagered this month when they were first
+ * counted: nothing from before then is paid, so adding a Roobet name pays for
+ * what is wagered from then on and not for the weeks before. `counted` is how
+ * many dollars past that have been turned into Berries. `known` is every id
+ * counted in any month: for those, a new month counts from its first dollar.
+ */
+type WagerBook = { period: string; base: Record<string, number>; counted: Record<string, number>; known: Record<string, 1>; paid: number };
+
 type Runtime = {
-  v: 2;
+  v: 3;
   day: Day | null;
   loading: Promise<Day> | null;
   /** Earned and not yet written to the ledger: lower-cased Kick name → who and how much. */
@@ -113,6 +139,8 @@ type Runtime = {
   lastSub: { at: number; text: string } | null;
   /** When each viewer last had an answer to !berries. */
   asked: Map<string, number>;
+  /** The last look at Roobet's wagers: when, what went wrong, and what the month has paid so far. */
+  wager: { at: number; busy: boolean; error: string | null; paid: number; linked: number };
   timer: ReturnType<typeof setInterval> | null;
   /** The newest copy of this module's tick: the one timer always calls this. */
   beat: (() => void) | null;
@@ -121,12 +149,12 @@ type Runtime = {
 const holder = globalThis as typeof globalThis & { __shmekuEarn?: Runtime };
 // A server that was running the earlier rules has their runtime here: stop its timer and start clean.
 const old = holder.__shmekuEarn as (Partial<Runtime> & { timer?: ReturnType<typeof setInterval> | null }) | undefined;
-if (old && old.v !== 2) {
+if (old && old.v !== 3) {
   if (old.timer) clearInterval(old.timer);
   holder.__shmekuEarn = undefined;
 }
 const rt = (holder.__shmekuEarn ??= {
-  v: 2,
+  v: 3,
   day: null,
   loading: null,
   owed: new Map(),
@@ -136,6 +164,7 @@ const rt = (holder.__shmekuEarn ??= {
   roll: null,
   lastSub: null,
   asked: new Map(),
+  wager: { at: 0, busy: false, error: null, paid: 0, linked: 0 },
   timer: null,
   beat: null,
 });
@@ -164,6 +193,14 @@ export function earnRules(s: EarnSettings): EarnRule[] {
       amount: s.subAmount || s.giftAmount,
       per: s.subAmount > 0 ? 'per sub' : 'per gifted sub',
       note: s.subAmount > 0 && s.giftAmount > 0 ? `${s.giftAmount.toLocaleString('en-US')} per gifted sub, on Kick` : 'on Kick',
+    });
+  // Without the Roobet token nothing can be read, so the rule is not promised.
+  if (s.wagerAmount > 0 && roobetToken())
+    rules.push({
+      title: `Wager on ${ROOBET.name}`,
+      amount: s.wagerAmount,
+      per: `per $${s.wagerStep.toLocaleString('en-US')} wagered`,
+      note: `under code ${ROOBET.code} · with your ${ROOBET.name} name on your account`,
     });
   return rules;
 }
@@ -284,6 +321,119 @@ onSub('earn', async (event) => {
   rt.lastSub = { at: Date.now(), text: `${name} ${reason.charAt(0).toLowerCase()}${reason.slice(1)}, ${berries(total)}.` };
 });
 
+/* ----------------------------------------------------------------- wagers */
+
+const periodKey = (p: { start: Date }) => p.start.toISOString();
+const emptyBook = (period: string, known: Record<string, 1> = {}): WagerBook => ({ period, base: {}, counted: {}, known, paid: 0 });
+const players = (n: number) => (n === 1 ? '1 player' : `${n.toLocaleString('en-US')} players`);
+
+/**
+ * Work out what one month's wagers owe, and mark it in the book.
+ *
+ * `rows` is Roobet's figure for every player under the code; `kickOf` is the
+ * Kick name each linked Roobet name belongs to. Whole steps are paid and the
+ * rest carries over: $120 wagered at $50 a step pays two and keeps $20 towards
+ * the third. A month that has closed (`closing`) only settles players already
+ * in the book: nobody is started on a month that is over.
+ */
+function settle(rows: RoobetRow[], book: WagerBook, kickOf: Map<string, string>, s: EarnSettings, closing: boolean) {
+  const due: { name: string; amount: number }[] = [];
+  for (const row of rows) {
+    const kick = row.username ? kickOf.get(row.username.toLowerCase()) : undefined;
+    if (!kick) continue;
+    const id = String(row.uid || row.username.toLowerCase());
+    // The figure the leaderboard ranks, so a 99%-RTP game earns as little here as it does there.
+    const wagered = Math.max(0, Number((BOARD.weighted ? row.weightedWagered : undefined) ?? row.wagered ?? 0) || 0);
+    if (!(id in book.base)) {
+      if (closing) continue;
+      book.base[id] = book.known[id] ? 0 : wagered;
+      book.known[id] = 1;
+    }
+    const steps = Math.floor((wagered - book.base[id] - (book.counted[id] ?? 0)) / s.wagerStep);
+    if (steps <= 0) continue;
+    book.counted[id] = (book.counted[id] ?? 0) + steps * s.wagerStep;
+    due.push({ name: kick, amount: steps * s.wagerAmount });
+  }
+  return due;
+}
+
+/**
+ * Ask Roobet what has been wagered and pay what is due. The book is saved
+ * before the Berries are written, and put back if writing them fails, so a
+ * crash in between can lose a payout but can never pay one twice.
+ */
+async function payWagers(): Promise<void> {
+  const s = await earnSettings();
+  if (!s.enabled || s.wagerAmount <= 0 || !roobetToken()) return;
+
+  const skip = await unpaid();
+  const kickOf = new Map<string, string>();
+  for (const p of await allPlayers()) {
+    if (p.roobet && !skip.has(p.kick.username.toLowerCase()) && !kickOf.has(p.roobet.toLowerCase())) kickOf.set(p.roobet.toLowerCase(), p.kick.username);
+  }
+  rt.wager.linked = kickOf.size;
+
+  const now = currentPeriod();
+  const saved = await read<WagerBook>(WAGER_TABLE, emptyBook(periodKey(now)));
+  const before = structuredClone(saved);
+  let book = saved;
+  const due: { name: string; amount: number }[] = [];
+
+  // The month has turned since the last look: pay what its last hours earned, then open the new one.
+  if (book.period !== periodKey(now)) {
+    const closed = periodAt(new Date(book.period));
+    if (kickOf.size > 0) due.push(...settle(await fetchRoobetRows(closed.start, closed.end), book, kickOf, s, true));
+    book = emptyBook(periodKey(now), book.known);
+  }
+  if (kickOf.size > 0) due.push(...settle(await fetchRoobetRows(now.start, now.end), book, kickOf, s, false));
+
+  // One line each, however many months or steps it came from.
+  const each = new Map<string, { name: string; amount: number }>();
+  for (const d of due) {
+    const cur = each.get(d.name.toLowerCase());
+    if (cur) cur.amount += d.amount;
+    else each.set(d.name.toLowerCase(), { ...d });
+  }
+  const total = [...each.values()].reduce((sum, d) => sum + d.amount, 0);
+  book.paid += total;
+  rt.wager.paid = book.paid;
+
+  if (JSON.stringify(book) === JSON.stringify(before)) return;
+  await update<WagerBook>(WAGER_TABLE, () => book, emptyBook(book.period));
+  if (total === 0) return;
+  try {
+    const list = [...each.values()];
+    await creditBatch(list, {
+      id: newId(4),
+      kick: list.length === 1 ? list[0].name : players(list.length),
+      delta: total,
+      kind: 'wager',
+      reason: `Wagered on ${ROOBET.name}: ${berries(s.wagerAmount)} per $${s.wagerStep.toLocaleString('en-US')}`,
+      by: 'roobet',
+    });
+  } catch (err) {
+    await update<WagerBook>(WAGER_TABLE, () => before, emptyBook(before.period));
+    rt.wager.paid = before.paid;
+    throw err;
+  }
+}
+
+/** One look at a time, and a failed one is said in the admin panel rather than thrown at the timer. */
+async function checkWagers(): Promise<void> {
+  if (rt.wager.busy) return;
+  rt.wager.busy = true;
+  rt.wager.at = Date.now();
+  try {
+    await payWagers();
+    rt.wager.error = null;
+  } catch (err) {
+    rt.wager.error = err instanceof Error ? err.message.slice(0, 200) : 'Roobet could not be read.';
+    console.error('[earn] could not pay for wagers:', rt.wager.error);
+  } finally {
+    rt.wager.busy = false;
+  }
+}
+
 /* ------------------------------------------------------------------ flush */
 
 /**
@@ -341,6 +491,7 @@ async function beat() {
   } catch (err) {
     console.error('[earn] could not write down what chat earned', err);
   }
+  if (Date.now() - rt.wager.at >= WAGER_MS) await checkWagers();
 }
 
 rt.beat = () => void beat();
@@ -375,6 +526,8 @@ async function report() {
       lastSub: rt.lastSub,
       /** Whether !berries can be answered: the bot account's name, or null. */
       bot: bot.username,
+      /** Wagers: whether Roobet can be read, how many players have a Roobet name on their account, and the month so far. */
+      wager: { ready: Boolean(roobetToken()), linked: rt.wager.linked, paid: rt.wager.paid, checkedAt: rt.wager.at || null, error: rt.wager.error },
     },
   };
 }
@@ -387,6 +540,8 @@ const LIMITS: Record<Exclude<keyof EarnSettings, 'enabled' | 'onlyLive'>, { labe
   hangIdleMinutes: { label: 'Minutes of silence allowed', min: 1, max: 60 },
   subAmount: { label: 'Berries per sub', min: 0, max: 100_000 },
   giftAmount: { label: 'Berries per gifted sub', min: 0, max: 100_000 },
+  wagerAmount: { label: 'Berries for wagering', min: 0, max: 100_000 },
+  wagerStep: { label: 'Dollars wagered for each payout', min: 1, max: 1_000_000 },
 };
 
 export const handleEarn: Handler = async (ctx) => {
@@ -396,8 +551,9 @@ export const handleEarn: Handler = async (ctx) => {
   needPost(ctx);
 
   if (body.action !== undefined) {
-    if (body.action !== 'pay') throw new InputError('Not found.', 404);
-    await flush();
+    if (body.action === 'wagers') await checkWagers();
+    else if (body.action === 'pay') await flush();
+    else throw new InputError('Not found.', 404);
     return json(200, await report());
   }
 
@@ -417,7 +573,7 @@ export const handleEarn: Handler = async (ctx) => {
     logActivity(
       ctx.actor,
       next.enabled
-        ? `Earning Berries: ${berries(next.chatAmount)} a message (every ${next.chatGapSeconds}s, up to ${next.chatDailyCap.toLocaleString('en-US')} a day), ${berries(next.hangAmount)} an hour, ${berries(next.subAmount)} a sub, ${berries(next.giftAmount)} a gifted sub${next.onlyLive ? ', chat only while live' : ', live or not'}`
+        ? `Earning Berries: ${berries(next.chatAmount)} a message (every ${next.chatGapSeconds}s, up to ${next.chatDailyCap.toLocaleString('en-US')} a day), ${berries(next.hangAmount)} an hour, ${berries(next.subAmount)} a sub, ${berries(next.giftAmount)} a gifted sub, ${next.wagerAmount > 0 ? `${berries(next.wagerAmount)} per $${next.wagerStep.toLocaleString('en-US')} wagered` : 'nothing for wagers'}${next.onlyLive ? ', chat only while live' : ', live or not'}`
         : 'Earning Berries: off',
     );
   return json(200, await report());

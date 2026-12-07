@@ -209,14 +209,9 @@
   border: 3.6em solid var(--poster-ink);
   background: repeating-conic-gradient(from 0deg at 50% 62%, var(--tone) 0 12deg, var(--tone-2) 12deg 24deg);
 }
-.poster-initial {
-  font-family: var(--font-display), sans-serif;
-  font-size: 88em;
-  line-height: 1;
-  color: var(--paper);
-  -webkit-text-stroke: 0.08em var(--ink);
-  paint-order: stroke fill;
-  text-shadow: 0 0.06em 0 var(--ink);
+/* The face: painted on the same sunburst, so the frame is never empty while it loads. */
+.poster-photo .loop {
+  --focus: 50% 30%;
 }
 /* The place, as a wax seal on the corner of the picture. */
 .poster-seal {

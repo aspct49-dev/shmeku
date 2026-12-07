@@ -23,7 +23,8 @@
  */
 .hero {
   --h: clamp(380px, 46vw, 66svh);
-  --sky: max(120px, calc(var(--h) * 0.78 - 56.25vw * 0.26));
+  --pennant: 0.52;
+  --sky: max(120px, calc(var(--h) * 0.78 - 56.25vw * (0.78 - var(--pennant))));
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -52,6 +53,26 @@
   paint-order: stroke fill;
   text-shadow: 0 0.07em 0 var(--ink);
   user-select: none;
+}
+
+/* A season's painting of the scene has its own pennant height (lib/season.ts). */
+html[data-season='christmas'] .hero {
+  --pennant: 0.48;
+  /* The top of its pink snow sky. */
+  background: #c473a8;
+}
+
+/* The wordmark in the same patch of sky. It is 3.07 times as wide as it is
+   tall, so the second cap keeps it inside a narrow page. */
+.hero-mark {
+  margin-top: calc(var(--sky) * 0.07);
+  line-height: 0;
+  user-select: none;
+}
+.hero-mark img {
+  width: auto;
+  height: min(calc(var(--sky) * 0.84), calc(86vw / 3.07));
+  filter: drop-shadow(0 0.5vw 0 rgb(8 20 40 / 0.28));
 }
 
 /* The dock: a pale plank along the top, and the face of it beneath, which
@@ -433,6 +454,12 @@
   inset: 0;
   z-index: -1;
   background: url('/art/flag.webp') right bottom / 116% auto no-repeat;
+}
+/* The season's flag, at every width: only the picture changes, not how it is placed. */
+html[data-season='christmas'] .hm-bounty-sky {
+  /* The colour is the top edge of the picture, for the part of a tall card the picture does not reach. */
+  background-color: #10256f;
+  background-image: url('/art/flag-christmas.webp');
 }
 .hm-bounty-body {
   display: flex;

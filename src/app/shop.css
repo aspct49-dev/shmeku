@@ -93,7 +93,7 @@
 /* The stream's rules, side by side under the purse: what it is, what it pays, the small print. */
 .till:has(.till-rules) {
   grid-template-columns: minmax(0, 1fr);
-  width: min(100%, 820px);
+  width: min(100%, 940px);
   text-align: center;
 }
 .till:has(.till-rules) .till-purse {
@@ -106,9 +106,11 @@
   border-top: 2px dashed rgb(255 243 214 / 0.22);
   border-left: 0;
 }
+/* One column a rule, however many are switched on. */
 .till-rules {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 14px 20px;
   margin-top: 4px;
 }
@@ -651,6 +653,7 @@
     width: min(100%, 440px);
   }
   .till-rules {
+    grid-auto-flow: row;
     grid-template-columns: minmax(0, 1fr);
   }
   .till-rules li + li {

@@ -83,7 +83,7 @@ function HowToEarn({ earn, bot }: { earn: EarnSettings; bot: boolean }) {
             ))}
           </ul>
           <p className="till-more">
-            Earned in {chat}. Hunts, bingo and the mods pay more.{bot ? ' Type !berries in chat to hear your count.' : ''}
+            Messages, hours and subs count in {chat}. Hunts, bingo and the mods pay more.{bot ? ' Type !berries in chat to hear your count.' : ''}
           </p>
         </>
       ) : (

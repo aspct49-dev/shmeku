@@ -2,8 +2,16 @@
 
 import { useEffect, useRef } from 'react';
 
+import type { Season } from '@/lib/season';
+
+/** The two scenes, and each of them as painted for a season (see lib/season.ts). */
+type Scene = 'hero' | 'flag';
+
+/** The faces on the leaderboard's posters: first, second, third, and an empty seat. */
+type Face = 'wanted-1' | 'wanted-2' | 'wanted-3' | 'wanted-open';
+
 /**
- * A scene that moves: a still, with a short silent loop of the same picture
+ * A picture that moves: a still, with a short silent loop of the same picture
  * laid over it once it is playing.
  *
  * The still is in the page from the first byte, so it is what paints first.
@@ -11,7 +19,7 @@ import { useEffect, useRef } from 'react';
  * someone who has asked for less motion or to save data: they keep the still,
  * which is the film's own first frame.
  */
-export function Loop({ name, className, priority = false }: { name: 'hero' | 'flag'; className?: string; priority?: boolean }) {
+export function Loop({ name, className, priority = false }: { name: Scene | `${Scene}-${Season}` | Face; className?: string; priority?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {

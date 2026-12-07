@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { Seascape } from '@/components/HomeHero';
+import { seasonAt } from '@/lib/season';
 
 import './home.css';
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: 'Page Not Found' };
 export default function NotFound() {
   return (
     <>
-      <Seascape word="404" />
+      <Seascape word="404" season={seasonAt()} />
 
       <section className="dock">
         <div className="dock-plank" aria-hidden />

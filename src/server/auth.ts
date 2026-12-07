@@ -3,6 +3,7 @@ import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
 import { cookies as requestCookies } from 'next/headers';
 
+import { SITE } from '@/lib/site';
 import type { KickProfile, Me, Mod, Player, Session } from '@/lib/types';
 import { balanceOf } from './berries';
 import { cookie, InputError, json, needPost, nowSeconds, parseCookies, redirect, seal, signedIn, text, unseal, type Handler } from './http';
@@ -238,7 +239,12 @@ export const handleAccount: Handler = async (ctx) => {
   await remember(user);
   await update<Player[]>(
     'players',
-    (list) => list.map((p) => (p.id === user.id ? { ...p, roobet: name || null } : p)),
+    (list) => {
+      // One Roobet name, one account: what it wagers earns Berries, and those must not be paid twice or to a stranger.
+      if (name && list.some((p) => p.id !== user.id && p.roobet?.toLowerCase() === name.toLowerCase()))
+        throw new InputError(`That Roobet username is already on another account. If it is yours, ask ${SITE.name} to free it.`, 409);
+      return list.map((p) => (p.id === user.id ? { ...p, roobet: name || null } : p));
+    },
     [],
   );
   return json(200, { roobet: name || null });
