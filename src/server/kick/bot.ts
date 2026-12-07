@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import { logActivity } from '../activity';
 import { cookie, nowSeconds, parseCookies, redirect, seal, unseal, type Ctx } from '../http';
+import { background } from '../runtime';
 import { read, update } from '../store';
 import { channelInfo, channelSlug } from './chat';
 
@@ -55,7 +56,7 @@ const secret = () => (env('SESSION_SECRET').length >= 32 ? env('SESSION_SECRET')
 const appReady = () => Boolean(secret() && env('KICK_CLIENT_ID') && env('KICK_CLIENT_SECRET'));
 
 const load = () => read<Bot | null>(TABLE, null);
-const save = (fn: (bot: Bot | null) => Bot | null) => update<Bot | null>(TABLE, fn, null);
+const save = (fn: (bot: Bot | null) => Bot | null | Promise<Bot | null>) => update<Bot | null>(TABLE, fn, null);
 const note = (error: string) => save((bot) => (bot ? { ...bot, error } : bot)).catch(() => {});
 
 async function tokenRequest(params: Record<string, string>) {
@@ -163,30 +164,36 @@ export async function disconnectBot(actor: string) {
 
 /* ------------------------------------------------------------------ token */
 
-/** A new access token from the refresh token. Two callers share one refresh. */
-function refresh(): Promise<Bot | null> {
+/**
+ * A new access token from the refresh token. Kick's refresh tokens work once,
+ * so the renewal is done inside the table's own update: two callers, or two
+ * copies of the site, wait their turn, and whoever comes second finds the new
+ * tokens already there and uses them. `refused` is the access token Kick has
+ * just turned down, when that is why a new one is wanted.
+ */
+function refresh(refused?: string): Promise<Bot | null> {
   rt.refreshing ??= (async () => {
     try {
-      const bot = await load();
-      if (!bot?.refreshToken) return null;
-      const token = await tokenRequest({ grant_type: 'refresh_token', refresh_token: bot.refreshToken });
-      if (!token.ok || !token.body?.access_token) {
-        // 400 or 401: Kick has dropped the grant. Anything else may pass.
-        await note(token.status === 400 || token.status === 401 ? 'Kick signed the bot account out. Connect it again.' : `Kick answered ${token.status} when renewing the bot's access.`);
-        return null;
-      }
-      const fresh = token.body;
-      return await save((cur) =>
-        cur
-          ? {
-              ...cur,
-              accessToken: fresh.access_token as string,
-              refreshToken: fresh.refresh_token || cur.refreshToken,
-              expiresAt: Date.now() + (Number(fresh.expires_in) || 3600) * 1000,
-              error: '',
-            }
-          : cur,
-      );
+      let failed = false;
+      const bot = await save(async (cur) => {
+        if (!cur?.refreshToken) return cur;
+        const renewedSince = refused ? cur.accessToken !== refused : cur.expiresAt - Date.now() >= 5 * 60_000;
+        if (renewedSince) return cur;
+        const token = await tokenRequest({ grant_type: 'refresh_token', refresh_token: cur.refreshToken });
+        if (!token.ok || !token.body?.access_token) {
+          failed = true;
+          // 400 or 401: Kick has dropped the grant. Anything else may pass.
+          return { ...cur, error: token.status === 400 || token.status === 401 ? 'Kick signed the bot account out. Connect it again.' : `Kick answered ${token.status} when renewing the bot's access.` };
+        }
+        return {
+          ...cur,
+          accessToken: token.body.access_token,
+          refreshToken: token.body.refresh_token || cur.refreshToken,
+          expiresAt: Date.now() + (Number(token.body.expires_in) || 3600) * 1000,
+          error: '',
+        };
+      });
+      return bot?.refreshToken && !failed ? bot : null;
     } catch (err) {
       console.error('[bot] refresh threw:', err);
       return null;
@@ -225,7 +232,7 @@ async function deliver(content: string): Promise<string> {
 
     let res = await post(bot, content, channel.broadcasterId);
     if (res.status === 401) {
-      bot = await refresh();
+      bot = await refresh(bot.accessToken);
       if (!bot) return 'The bot account needs connecting again.';
       res = await post(bot, content, channel.broadcasterId);
     }
@@ -269,7 +276,8 @@ export function sendChat(text: string) {
   if (!line) return;
   rt.queue.push(line);
   if (rt.queue.length > MAX_QUEUE) rt.queue.shift();
-  void drain();
+  // Tracked, so a host that freezes after the answer waits until the line has gone out.
+  background(drain());
 }
 
 /** Send one line and wait for Kick's answer: for the Test button. Returns '' or what went wrong. */

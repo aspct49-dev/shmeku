@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { background } from './runtime';
+
 /**
  * Where Kick chat messages meet the features that answer them.
  *
@@ -58,9 +60,11 @@ export function emitChat(msg: ChatMessage): boolean {
   bus.lastAt = now;
   for (const [name, handler] of bus.handlers) {
     // One feature failing must not stop the others, or the listener.
-    Promise.resolve()
-      .then(() => handler(msg))
-      .catch((err) => console.error(`[chat] "${name}" could not handle a message`, err));
+    background(
+      Promise.resolve()
+        .then(() => handler(msg))
+        .catch((err) => console.error(`[chat] "${name}" could not handle a message`, err)),
+    );
   }
   return true;
 }
@@ -126,9 +130,11 @@ export function emitSub(event: SubEvent): boolean {
   subs.total += 1;
   subs.lastAt = now;
   for (const [name, handler] of subs.handlers) {
-    Promise.resolve()
-      .then(() => handler(event))
-      .catch((err) => console.error(`[subs] "${name}" could not handle a sub`, err));
+    background(
+      Promise.resolve()
+        .then(() => handler(event))
+        .catch((err) => console.error(`[subs] "${name}" could not handle a sub`, err)),
+    );
   }
   return true;
 }

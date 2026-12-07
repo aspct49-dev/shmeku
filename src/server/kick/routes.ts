@@ -11,7 +11,7 @@ import { chatStatus, ensureChat, restartChat } from './chat';
  *
  *   GET  /api/kick/bot/callback            Kick sends the admin back here
  *   GET  /api/admin/kick/status            the listener, the bot account, the URLs the Kick app needs
- *   POST /api/admin/kick/reconnect         drop the chat socket and start again
+ *   POST /api/admin/kick/reconnect         drop the chat socket and start again (on a serverless host: check the webhook now)
  *   GET  /api/admin/kick/bot/connect       send the admin to Kick to approve the bot account
  *   POST /api/admin/kick/bot/disconnect
  *   POST /api/admin/kick/bot/test          { text? }   say one line in chat and report what Kick answered
@@ -32,7 +32,7 @@ export const handleKick: Handler = async (ctx) => {
   if (route === 'status' && method === 'GET') {
     ensureChat();
     return json(200, {
-      chat: chatStatus(),
+      chat: await chatStatus(),
       seen: chatSeen(),
       bot: await botStatus(),
       urls: { login: `${base}/api/auth/kick/callback`, bot: `${base}/api/kick/bot/callback`, webhook: `${base}/api/kick/webhook` },

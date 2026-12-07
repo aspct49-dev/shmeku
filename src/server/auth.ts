@@ -7,7 +7,7 @@ import { SITE } from '@/lib/site';
 import type { KickProfile, Me, Mod, Player, Session } from '@/lib/types';
 import { balanceOf } from './berries';
 import { cookie, InputError, json, needPost, nowSeconds, parseCookies, redirect, seal, signedIn, text, unseal, type Handler } from './http';
-import { read, update } from './store';
+import { read, storeKind, update } from './store';
 
 /**
  * Log in with Kick (OAuth 2.1 with PKCE).
@@ -219,7 +219,15 @@ export const handleAuth: Handler = async (ctx) => {
         avatar: typeof me.profile_picture === 'string' && me.profile_picture.startsWith('https://') ? me.profile_picture : null,
       };
       const session: Session = { id: `kick-${kick.id}`, kick, signedInAt: nowSeconds() };
-      await remember(session);
+      // Kick has answered by here. If the site's own data cannot be written
+      // (a host with no disk that persists), say that, not that Kick is down.
+      try {
+        await remember(session);
+      } catch (err) {
+        console.error('[auth] Could not save the player:', err);
+        const noDatabase = Boolean(process.env.VERCEL) && storeKind() === 'files';
+        return failBack(returnTo, noDatabase ? 'Kick logged you in, but this site has no database connected yet, so it could not save your account.' : 'Kick logged you in, but this site could not save your account. Try again.', [clearState]);
+      }
       return redirect(new URL(returnTo, base).toString(), [clearState, cookie(SESSION_COOKIE, seal(session, s), SESSION_DAYS * 86400, secure)]);
     } catch (err) {
       console.error('[auth] Kick login threw:', err);

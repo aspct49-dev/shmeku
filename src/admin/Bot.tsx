@@ -17,6 +17,8 @@ type Status = {
     chatroomId: string | null;
     broadcasterId: string | null;
     channelError: string;
+    /** 'webhook' on a host that cannot keep a chat socket open: Kick's webhook is then the only way in. */
+    mode?: 'socket' | 'webhook';
     socket: 'off' | 'connecting' | 'open' | 'waiting';
     socketError: string;
     webhook: { subscribed: boolean; error: string; lastAt: number | null; checkedAt: number | null };
@@ -77,6 +79,7 @@ export function Bot() {
       await reload();
     });
 
+  const byWebhook = chat.mode === 'webhook';
   const socketWords = { open: 'Connected', connecting: 'Connecting', waiting: 'Trying again shortly', off: 'Off' }[chat.socket];
 
   return (
@@ -92,29 +95,33 @@ export function Bot() {
       <Card
         title="Listening to Chat"
         aside={
-          <button type="button" className="adm-btn" disabled={action.busy} onClick={() => post('reconnect', {}, 'Reconnecting to chat.')}>
-            Reconnect
+          <button type="button" className="adm-btn" disabled={action.busy} onClick={() => post('reconnect', {}, byWebhook ? 'Checking the webhook with Kick.' : 'Reconnecting to chat.')}>
+            {byWebhook ? 'Check Now' : 'Reconnect'}
           </button>
         }
       >
         <ul className="adm-checks">
-          <li data-ok={(chat.channel && chat.chatroomId) || undefined}>
+          <li data-ok={(chat.channel && (chat.chatroomId || (byWebhook && chat.broadcasterId))) || undefined}>
             Channel: {chat.channel ? <b>kick.com/{chat.channel}</b> : 'not set'}
             {chat.channelError && <span className="adm-quiet"> ({chat.channelError})</span>}
           </li>
-          <li data-ok={chat.socket === 'open' || undefined}>
-            Chat connection: {socketWords}
-            {chat.socketError && <span className="adm-quiet"> ({chat.socketError})</span>}
-          </li>
+          {!byWebhook && (
+            <li data-ok={chat.socket === 'open' || undefined}>
+              Chat connection: {socketWords}
+              {chat.socketError && <span className="adm-quiet"> ({chat.socketError})</span>}
+            </li>
+          )}
           <li data-ok={chat.webhook.subscribed || undefined}>
-            Kick webhook (the official backup): {chat.webhook.subscribed ? 'subscribed' : 'not subscribed'}
+            Kick webhook{byWebhook ? '' : ' (the official backup)'}: {chat.webhook.subscribed ? 'subscribed' : 'not subscribed'}
             {chat.webhook.lastAt ? `, last event ${when(chat.webhook.lastAt)}` : ''}
             {!chat.webhook.subscribed && chat.webhook.error && <span className="adm-quiet"> ({chat.webhook.error})</span>}
             {local && <span className="adm-quiet"> Kick cannot reach a site on localhost, so here only the chat connection is used.</span>}
           </li>
         </ul>
         <p className="adm-quiet cl-gap">
-          {seen.total ? `${count(seen.total)} chat ${seen.total === 1 ? 'message' : 'messages'} heard since the server started, the last ${when(seen.lastAt)}.` : 'No chat messages heard since the server started.'}
+          {byWebhook
+            ? 'On this host chat reaches the site by the webhook alone. Kick is asked to keep sending it once an hour.'
+            : seen.total ? `${count(seen.total)} chat ${seen.total === 1 ? 'message' : 'messages'} heard since the server started, the last ${when(seen.lastAt)}.` : 'No chat messages heard since the server started.'}
         </p>
       </Card>
 

@@ -5,6 +5,8 @@ import { createVerify, randomUUID } from 'node:crypto';
 import { SOCIALS } from '@/lib/site';
 import { emitChat, emitSub, type ChatMessage } from '../chatbus';
 import { json } from '../http';
+import { background, serverless } from '../runtime';
+import { read, update } from '../store';
 
 /**
  * Listening to the Kick channel's chat. Two sources feed the chat bus, and the
@@ -28,6 +30,12 @@ import { json } from '../http';
  *
  * The state is on globalThis: one socket per server process, however many
  * times Next loads this module.
+ *
+ * On a serverless host (see ../runtime.ts) no socket can be kept open, so the
+ * webhook is the only source there. What is known about the webhook is kept in
+ * the `kickHook` table, because each copy of the site has its own memory, and
+ * the hourly check that Kick is still subscribed is made by `hookTick` as
+ * requests come in rather than by a timer.
  */
 
 const UA = 'Mozilla/5.0';
@@ -127,13 +135,15 @@ export async function channelInfo(force = false): Promise<Channel | null> {
     return null;
   }
   const fresh = st.channel && st.channel.slug === slug && Date.now() - st.channel.at < CHANNEL_TTL_MS;
-  if (fresh && !force && st.channel?.chatroomId && st.channel.broadcasterId) return st.channel;
+  // The chatroom is only for the socket: a host that has none needs the owner's id and no more.
+  const socketless = serverless();
+  if (fresh && !force && (st.channel?.chatroomId || socketless) && st.channel?.broadcasterId) return st.channel;
 
   let chatroomId = env('KICK_CHATROOM_ID') || null;
   let broadcasterId = env('KICK_BROADCASTER_ID') || null;
   const problems: string[] = [];
 
-  if (!chatroomId || !broadcasterId) {
+  if (!socketless && (!chatroomId || !broadcasterId)) {
     try {
       const c = (await getJson(`https://kick.com/api/v2/channels/${slug}`)) as { chatroom?: { id?: number | string }; user_id?: number | string };
       chatroomId ??= c.chatroom?.id ? String(c.chatroom.id) : null;
@@ -159,7 +169,8 @@ export async function channelInfo(force = false): Promise<Channel | null> {
   // Keep what an earlier lookup found if this one came back with less.
   const prev = st.channel?.slug === slug ? st.channel : null;
   st.channel = { slug, chatroomId: chatroomId ?? prev?.chatroomId ?? null, broadcasterId: broadcasterId ?? prev?.broadcasterId ?? null, at: Date.now() };
-  st.channelError = st.channel.chatroomId && st.channel.broadcasterId ? '' : problems.join('; ') || 'Kick did not say which chatroom this channel has.';
+  const found = st.channel.broadcasterId && (st.channel.chatroomId || socketless);
+  st.channelError = found ? '' : problems.join('; ') || (socketless ? 'Kick did not say who owns this channel. Are KICK_CLIENT_ID and KICK_CLIENT_SECRET set?' : 'Kick did not say which chatroom this channel has.');
   return st.channel;
 }
 
@@ -173,29 +184,36 @@ type Live = { live: boolean; at: number; error: string; asking: Promise<boolean>
 const liveHolder = globalThis as typeof globalThis & { __shmekuKickLive?: Live };
 const lv = (liveHolder.__shmekuKickLive ??= { live: false, at: 0, error: '', asking: null });
 
+/** The channel page's own JSON: `livestream` is an object while live, null when not. */
+async function liveByPage(slug: string): Promise<boolean> {
+  const c = (await getJson(`https://kick.com/api/v2/channels/${slug}`)) as { livestream?: { is_live?: boolean } | null } | null;
+  if (!c || typeof c !== 'object' || !('livestream' in c)) throw new Error('kick.com did not say whether the stream is live');
+  return Boolean(c.livestream) && c.livestream?.is_live !== false;
+}
+
+/** The official API says it too, when the app's keys are in. Null without them. */
+async function liveByApi(slug: string): Promise<boolean | null> {
+  const token = await appToken();
+  if (!token) return null;
+  const body = (await getJson(`${API}/channels?slug=${slug}`, { headers: { Authorization: `Bearer ${token}` } })) as { data?: { stream?: { is_live?: boolean } }[] };
+  const stream = body.data?.[0]?.stream;
+  if (stream && typeof stream.is_live === 'boolean') return stream.is_live;
+  throw new Error('api.kick.com did not say whether the stream is live');
+}
+
 async function askLive(slug: string): Promise<boolean> {
   const problems: string[] = [];
-  // The channel page's own JSON: `livestream` is an object while live, null when not.
-  try {
-    const c = (await getJson(`https://kick.com/api/v2/channels/${slug}`)) as { livestream?: { is_live?: boolean } | null } | null;
-    if (!c || typeof c !== 'object' || !('livestream' in c)) throw new Error('kick.com did not say whether the stream is live');
-    return Boolean(c.livestream) && c.livestream?.is_live !== false;
-  } catch (err) {
-    problems.push(say(err));
-  }
-  // The official API says it too, when the app's keys are in.
-  try {
-    const token = await appToken();
-    if (token) {
-      const body = (await getJson(`${API}/channels?slug=${slug}`, { headers: { Authorization: `Bearer ${token}` } })) as { data?: { stream?: { is_live?: boolean } }[] };
-      const stream = body.data?.[0]?.stream;
-      if (stream && typeof stream.is_live === 'boolean') return stream.is_live;
-      problems.push('api.kick.com did not say whether the stream is live');
+  // kick.com turns most data centres away, so a serverless host asks the official API first.
+  const ways = serverless() ? [liveByApi, liveByPage] : [liveByPage, liveByApi];
+  for (const way of ways) {
+    try {
+      const live = await way(slug);
+      if (live !== null) return live;
+    } catch (err) {
+      problems.push(say(err));
     }
-  } catch (err) {
-    problems.push(say(err));
   }
-  throw new Error(problems.join('; '));
+  throw new Error(problems.join('; ') || 'KICK_CLIENT_ID and KICK_CLIENT_SECRET are not set.');
 }
 
 /**
@@ -380,10 +398,51 @@ async function connect(run: number) {
 /** What the site asks Kick to send to the app's webhook address: chat, and subs of every kind. */
 const WEBHOOK_EVENTS = ['chat.message.sent', 'channel.subscription.new', 'channel.subscription.renewal', 'channel.subscription.gifts'];
 
-/** Ask Kick to send this channel's chat and subs to the app's webhook address. */
+const HOOK_TABLE = 'kickHook';
+type Hook = State['webhook'];
+const noHook = (): Hook => ({ subscribed: false, error: '', lastAt: null, checkedAt: null });
+
+// What this copy of the site remembers about the saved webhook state. Kept
+// apart from `st`: a server already running when this was added has none.
+const hookHolder = globalThis as typeof globalThis & { __shmekuKickHook?: { nextCheckAt: number; savedLastAt: number } };
+const hk = (hookHolder.__shmekuKickHook ??= { nextCheckAt: 0, savedLastAt: 0 });
+
+/** Every hour on a server that stays up. */
 async function ensureSubscription(run: number) {
   if (run !== st.run) return;
   later(run, SUBSCRIPTION_CHECK_MS, () => void ensureSubscription(run));
+  await checkSubscription();
+}
+
+/**
+ * On a serverless host, called as requests come in: once an hour, one copy of
+ * the site checks that Kick is still subscribed. `force` checks now.
+ */
+export async function hookTick(force = false): Promise<void> {
+  if (!serverless() || !channelSlug()) return;
+  const now = Date.now();
+  if (!force && now < hk.nextCheckAt) return;
+  hk.nextCheckAt = now + 5 * 60_000;
+  let mine = false;
+  // Whoever writes the time first makes the check; the others see it and wait for the next hour.
+  const saved = await update<Hook>(
+    HOOK_TABLE,
+    (h) => {
+      mine = force || !h.checkedAt || now - h.checkedAt >= SUBSCRIPTION_CHECK_MS;
+      return mine ? { ...h, checkedAt: now } : h;
+    },
+    noHook(),
+  );
+  hk.nextCheckAt = (saved.checkedAt ?? now) + SUBSCRIPTION_CHECK_MS;
+  if (!mine) return;
+  st.webhook = { ...saved };
+  await checkSubscription();
+  const { subscribed, error } = st.webhook;
+  await update<Hook>(HOOK_TABLE, (h) => ({ ...h, subscribed, error }), noHook());
+}
+
+/** Ask Kick to send this channel's chat and subs to the app's webhook address. */
+async function checkSubscription() {
   st.webhook.checkedAt = Date.now();
   try {
     const token = await appToken();
@@ -471,6 +530,11 @@ export async function handleWebhook(req: Request): Promise<Response> {
   if (!Number.isFinite(sentAt) || Math.abs(Date.now() - sentAt) > WEBHOOK_MAX_AGE_MS) return json(200, { ok: true, ignored: 'old' });
 
   st.webhook.lastAt = Date.now();
+  if (serverless() && Date.now() - hk.savedLastAt >= 60_000) {
+    hk.savedLastAt = Date.now();
+    const lastAt = hk.savedLastAt;
+    background(update<Hook>(HOOK_TABLE, (h) => ({ ...h, lastAt }), noHook()).catch((err) => console.error('[kick] could not note the webhook event:', say(err))));
+  }
   if (type.startsWith('channel.subscription.')) {
     try {
       const e = JSON.parse(raw) as {
@@ -525,6 +589,8 @@ export async function handleWebhook(req: Request): Promise<Response> {
 
 /** Start listening, once per server process. Safe to call again. */
 export function ensureChat() {
+  // No socket can be kept open there: chat comes by webhook, and `hookTick` keeps Kick subscribed.
+  if (serverless()) return;
   if (st.started) return;
   st.started = true;
   const run = st.run;
@@ -538,6 +604,12 @@ export function ensureChat() {
 
 /** Drop the socket and everything remembered about the channel, and start again. */
 export function restartChat() {
+  if (serverless()) {
+    st.channel = null;
+    st.appToken = null;
+    background(hookTick(true).catch((err) => console.error('[kick] could not check the webhook:', say(err))));
+    return;
+  }
   st.run += 1;
   for (const t of st.timers) clearTimeout(t);
   st.timers = [];
@@ -556,12 +628,30 @@ export function restartChat() {
   ensureChat();
 }
 
-export function chatStatus() {
+export async function chatStatus() {
+  if (serverless()) {
+    // The owner's id is all the webhook needs; looking it up here is what fills in the channel line.
+    await channelInfo().catch(() => null);
+    const hook = await read<Hook>(HOOK_TABLE, noHook()).catch(() => noHook());
+    return {
+      channel: channelSlug(),
+      chatroomId: st.channel?.chatroomId ?? null,
+      broadcasterId: st.channel?.broadcasterId ?? null,
+      channelError: st.channelError,
+      /** How chat reaches the site: by Kick's webhook alone. */
+      mode: 'webhook' as const,
+      socket: 'off' as const,
+      socketError: '',
+      webhook: { ...hook },
+    };
+  }
   return {
     channel: channelSlug(),
     chatroomId: st.channel?.chatroomId ?? null,
     broadcasterId: st.channel?.broadcasterId ?? null,
     channelError: st.channelError,
+    /** How chat reaches the site: the socket, with the webhook as its backup. */
+    mode: 'socket' as const,
     socket: st.socketState,
     socketError: st.socketError,
     webhook: { ...st.webhook },

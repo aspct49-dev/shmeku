@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { after } from 'next/server';
+
 import { SITE } from '@/lib/site';
 
 import { handleAdmin } from './admin';
@@ -7,12 +9,13 @@ import { handleAccount, handleAuth, isAdmin, isMod, sessionFromRequest } from '.
 import { handleBattles } from './battles';
 import { handleBingo } from './bingo';
 import { handleCalls } from './calls';
-import { handleEarn } from './earn';
+import { handleEarn, tick } from './earn';
 import { handleHunts } from './hunts';
 import { InputError, json, type Ctx, type Handler } from './http';
-import { handleWebhook } from './kick/chat';
+import { handleWebhook, hookTick } from './kick/chat';
 import { handleKick } from './kick/routes';
 import { handleProvider } from './provider';
+import { serverless, settle } from './runtime';
 import { handleShop } from './shop';
 
 /**
@@ -55,12 +58,41 @@ function publicBase(proto: string, host: string): string {
   return site && bare(host) === bare(site.host) ? SITE.url : `${proto}://${host}`;
 }
 
+/**
+ * What a serverless host does once it has answered: finish the work started
+ * beside the answer (a log line, a chat message, a chat command), then the
+ * timed work a server that stays up does from a timer.
+ */
+async function afterwards() {
+  await settle();
+  await tick();
+  await hookTick().catch((err) => console.error('[kick] could not check the webhook:', err));
+  await settle();
+}
+
 export async function handleApi(req: Request): Promise<Response> {
+  const res = await answer(req);
+  // `after` keeps the function alive until this is done; a server that stays up needs no telling.
+  if (serverless()) after(afterwards);
+  return res;
+}
+
+async function answer(req: Request): Promise<Response> {
   try {
     const url = new URL(req.url);
+    const pathname = url.pathname.replace(/\/+$/, '');
     // Kick's webhook is checked against its signature, which covers the body
     // exactly as sent: it is answered before anything reads or parses it.
-    if (url.pathname.replace(/\/+$/, '') === '/api/kick/webhook') return await handleWebhook(req);
+    if (pathname === '/api/kick/webhook') return await handleWebhook(req);
+
+    // The host's daily cron (vercel.json): the timed work, for a day when nobody visits.
+    if (pathname === '/api/cron') {
+      const secret = (process.env.CRON_SECRET ?? '').trim();
+      if (secret && req.headers.get('authorization') !== `Bearer ${secret}`) return json(401, { error: 'Not allowed.' });
+      await tick(true);
+      await hookTick();
+      return json(200, { ok: true });
+    }
 
     const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? url.host;
     const proto = req.headers.get('x-forwarded-proto')?.split(',')[0].trim() || url.protocol.replace(':', '');
