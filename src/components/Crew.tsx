@@ -55,7 +55,7 @@ export function Crew() {
               2
             </span>
             <h3>Wager, and Climb the Board</h3>
-            <p>What you wager in a calendar month is your place on it. The leaderboard shows where you stand, and who is ahead.</p>
+            <p>What you wager in a month is your place on it. The leaderboard shows where you stand, and who is ahead.</p>
           </li>
           <li>
             <span className="hm-route-mark" aria-hidden>

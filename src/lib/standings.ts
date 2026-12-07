@@ -6,7 +6,9 @@ import { BOARD } from './site';
 
 /**
  * The monthly leaderboard: players under the code, ranked by what they wagered
- * in a calendar month on EST. The top places are paid (see BOARD.prizes).
+ * in one of the board's months on EST: from the day of the month the first one
+ * opened (BOARD.firstMonth) to the same day of the next. The top places are
+ * paid (see BOARD.prizes).
  *
  * Standings are read live from Roobet for any month asked for, the one running
  * or one that has closed, so last month's final table is simply that month's
@@ -35,6 +37,9 @@ const OFFSET = BOARD.utcOffsetHours * 3_600_000;
 /** The instant the first month opened: midnight on the board's clock. */
 const FIRST_START = new Date(Date.parse(`${BOARD.firstMonth}T00:00:00Z`) - OFFSET);
 
+/** The day of the month every month opens on: the day the first one did. */
+const OPENING_DAY = Number(BOARD.firstMonth.slice(8, 10));
+
 /**
  * The month `at` falls in, on the board's clock. Anything before the first
  * month counts as the first, since there was none before it to belong to.
@@ -42,8 +47,9 @@ const FIRST_START = new Date(Date.parse(`${BOARD.firstMonth}T00:00:00Z`) - OFFSE
 export function periodAt(at: Date = new Date()): Period {
   const local = new Date(Math.max(at.getTime(), FIRST_START.getTime()) + OFFSET);
   const y = local.getUTCFullYear();
-  const m = local.getUTCMonth();
-  return { start: new Date(Date.UTC(y, m, 1) - OFFSET), end: new Date(Date.UTC(y, m + 1, 1) - OFFSET) };
+  // Before the opening day, the month still running opened in the calendar month before.
+  const m = local.getUTCMonth() - (local.getUTCDate() < OPENING_DAY ? 1 : 0);
+  return { start: new Date(Date.UTC(y, m, OPENING_DAY) - OFFSET), end: new Date(Date.UTC(y, m + 1, OPENING_DAY) - OFFSET) };
 }
 
 export const currentPeriod = () => periodAt();

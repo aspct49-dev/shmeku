@@ -35,6 +35,7 @@ export default async function LeaderboardPage() {
   const rest = entrants.slice(3, 3 + MAX_ROWS);
   const unlisted = entrants.length - 3 - rest.length;
   const offset = BOARD.utcOffsetHours;
+  const opens = dayLabel(period.start, offset);
   const closes = dayLabel(period.end, offset);
   // Only a table Roobet actually returned is shown as a result.
   const winners = last?.source === 'live' ? last.entrants.slice(0, PAID_PLACES) : [];
@@ -78,8 +79,11 @@ export default async function LeaderboardPage() {
                 else to enter.
               </li>
               <li>
-                Players are ranked by what they <b>wager in a calendar month</b>. The month runs on {BOARD.zone}, and
-                everyone starts again from zero when it turns.
+                Players are ranked by what they{' '}
+                <b>
+                  wager from {opens} to {closes}
+                </b>
+                . The month runs on {BOARD.zone}, and everyone starts again from zero when it turns.
               </li>
               {BOARD.weighted && (
                 <li>

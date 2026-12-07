@@ -23,9 +23,11 @@ function resolveSiteUrl(): string {
  * `prizes` is what each place pays, first place first. Its length is how many
  * places are paid, and its sum is the pool.
  *
- * A month is a calendar month on EST, which is UTC-5 the year round
- * (`utcOffsetHours`). `firstMonth` is the day the first one opened; there is
- * nothing before it.
+ * `firstMonth` is the day the first month opened; there is nothing before it.
+ * Every month after opens on that same day of the month, so one that opened
+ * on December 4 closes as January 4 begins, and the next runs to February 4.
+ * (Keep the day at 28 or lower, so every month has it.) The clock is EST,
+ * which is UTC-5 the year round (`utcOffsetHours`).
  *
  * `weighted` chooses which Roobet figure is ranked. Roobet discounts each bet
  * by the RTP of the game it was placed on and reports the result as the
@@ -37,7 +39,7 @@ export const BOARD = {
   weighted: true,
   zone: 'EST',
   utcOffsetHours: -5,
-  firstMonth: '2026-12-01',
+  firstMonth: '2026-12-04',
 } as const;
 
 /** The pool is the sum of the prizes; it is not stated twice. */
