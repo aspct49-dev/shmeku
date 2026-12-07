@@ -157,6 +157,11 @@ export default function PrivacyPage() {
             A shop order keeps your Kick name, your {ROOBET.name} name at the time, the item, what it cost, any note you wrote, and what was
             decided and by whom. You, {streamer} and the mods see your orders; other visitors do not.
           </p>
+          <p>
+            A prize claim sent from <Link href="/claim">the claim page</Link> keeps your Kick name and what you typed: what you won, your{' '}
+            {ROOBET.name} username and your Discord username, with what was decided and by whom. You and {streamer}&apos;s admins see your
+            claims; mods and other visitors do not.
+          </p>
         </section>
 
         <section aria-labelledby="pv-board">

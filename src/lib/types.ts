@@ -72,6 +72,25 @@ export type ShopOrder = {
   reason: string;
 };
 
+export type ClaimStatus = 'pending' | 'paid' | 'rejected';
+
+/** A prize someone says they won, and where to send it. Seen by them and the admins only. */
+export type Claim = {
+  id: string;
+  userId: string;
+  kick: string;
+  /** What they won, in their own words. */
+  prize: string;
+  roobet: string;
+  discord: string;
+  status: ClaimStatus;
+  at: number;
+  decidedAt: number | null;
+  decidedBy: string | null;
+  /** Why it was turned down. The claimant sees it. */
+  reason: string;
+};
+
 export type BerryEntry = {
   id: string;
   at: number;

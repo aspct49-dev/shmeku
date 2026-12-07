@@ -132,6 +132,23 @@
 .field input::placeholder {
   color: #a99472;
 }
+/* A form with more than one thing to fill in: one field under the next. */
+.stack-form {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(100%, 420px);
+  text-align: left;
+}
+.stack-form .field {
+  width: 100%;
+  max-width: none;
+}
+/* A claim is a sentence, not a name: it wraps instead of being cut short. */
+.claim-list .row-main b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .form-error,
 .form-ok {
   flex-basis: 100%;

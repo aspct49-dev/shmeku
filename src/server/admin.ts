@@ -5,6 +5,7 @@ import { logActivity, recentActivity } from './activity';
 import { adminNames, allPlayers, isAdmin, kickReady, listMods } from './auth';
 import { allBattles } from './battles';
 import { adjustBerries, allPurses, berriesLog } from './berries';
+import { pendingClaimCount } from './claims';
 import { allHunts } from './hunts';
 import { InputError, json, kickName, needPost, nowSeconds, text, type Handler } from './http';
 import { pendingOrderCount } from './shop';
@@ -29,13 +30,15 @@ export const handleAdmin: Handler = async (ctx) => {
   if (!path.startsWith('/api/admin/')) return null;
 
   if (path === '/api/admin/overview') {
-    const [players, purses, pending, hunts, battles] = await Promise.all([allPlayers(), allPurses(), pendingOrderCount(), allHunts(), allBattles()]);
+    // A mod sees this page too, but prize claims are the admins': a mod is told nothing about them.
+    const [players, purses, pending, claims, hunts, battles] = await Promise.all([allPlayers(), allPurses(), pendingOrderCount(), ctx.admin ? pendingClaimCount() : null, allHunts(), allBattles()]);
     const hunt = hunts.find((h) => h.status !== 'finished') ?? null;
     const battle = battles.find((b) => b.status === 'open' || b.status === 'live') ?? null;
     return json(200, {
       players: players.length,
       berries: purses.reduce((sum, p) => sum + p.balance, 0),
       pendingOrders: pending,
+      pendingClaims: claims,
       hunt: hunt && { name: hunt.name, status: hunt.status, guesses: hunt.guesses.length },
       battle: battle && { name: battle.name, status: battle.status, entrants: battle.entrants.length, size: battle.size },
       kickReady: kickReady(),

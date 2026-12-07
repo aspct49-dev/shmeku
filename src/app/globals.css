@@ -168,7 +168,63 @@ button {
   gap: 10px;
 }
 
-/* Who is signed in: their Kick picture and their Berries. */
+/* Who is signed in: their Kick picture and their Berries. Pressing it opens
+   a short menu under it, hung from its right edge so it stays on the page. */
+.account-menu {
+  position: relative;
+}
+.account-chip svg {
+  flex: none;
+  color: var(--muted);
+  transition: rotate 0.15s;
+}
+.account-menu[data-open='true'] .account-chip svg {
+  rotate: 180deg;
+}
+.account-drop {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  display: none;
+  /* The gap under the chip is part of the menu, as it is under "Battles". */
+  padding-top: 12px;
+}
+.account-menu[data-open='true'] .account-drop {
+  display: block;
+}
+.account-drop a,
+.account-drop button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 42px;
+  padding: 0 13px;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background: none;
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  color: var(--muted);
+  transition: color 0.15s;
+}
+.account-drop a:hover,
+.account-drop button:hover {
+  color: var(--cream);
+}
+/* The way into the admin panel is the one line in the menu that is lit. */
+.account-drop a[data-staff] {
+  color: var(--straw);
+}
+.account-drop a[aria-current='page'] {
+  border-color: #000;
+  background: var(--sea-700);
+  box-shadow:
+    inset 0 2px 0 #3a6f9e,
+    inset 0 -2px 0 var(--sea-900);
+  color: #fff;
+}
 .account-chip {
   display: inline-flex;
   align-items: center;

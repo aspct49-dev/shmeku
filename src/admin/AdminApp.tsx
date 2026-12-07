@@ -8,6 +8,7 @@ import { Battles } from './Battles';
 import { Bingo } from './Bingo';
 import { Bot } from './Bot';
 import { Calls } from './Calls';
+import { Claims } from './Claims';
 import { Hunts } from './Hunts';
 import { Overlays } from './Overlays';
 import { Overview } from './Overview';
@@ -21,6 +22,7 @@ export type SectionProps = { open: (id: string) => void };
 const SECTIONS: { id: string; label: string; group: string; mod?: boolean; Page: ComponentType<SectionProps> }[] = [
   { id: 'overview', label: 'Overview', group: 'Site', mod: true, Page: Overview },
   { id: 'orders', label: 'Shop Orders', group: 'Site', mod: true, Page: Orders },
+  { id: 'claims', label: 'Prize Claims', group: 'Site', Page: Claims },
   { id: 'items', label: 'Shop Items', group: 'Site', Page: Items },
   { id: 'berries', label: 'Berries and Players', group: 'Site', Page: Berries },
   { id: 'team', label: 'Mods and Activity', group: 'Site', Page: Team },

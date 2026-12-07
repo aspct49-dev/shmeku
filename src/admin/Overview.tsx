@@ -7,6 +7,8 @@ type Summary = {
   players: number;
   berries: number;
   pendingOrders: number;
+  /** null for a mod: prize claims are the admins'. */
+  pendingClaims: number | null;
   hunt: { name: string; status: string; guesses: number } | null;
   battle: { name: string; status: string; entrants: number; size: number } | null;
   kickReady: boolean;
@@ -26,6 +28,12 @@ export function Overview({ open }: SectionProps) {
           <b>{count(data.pendingOrders)}</b>
           <span>{data.pendingOrders === 1 ? 'order' : 'orders'} waiting</span>
         </button>
+        {data.pendingClaims !== null && (
+          <button type="button" className="adm-tile" data-waiting={data.pendingClaims > 0 || undefined} onClick={() => open('claims')}>
+            <b>{count(data.pendingClaims)}</b>
+            <span>prize {data.pendingClaims === 1 ? 'claim' : 'claims'} waiting</span>
+          </button>
+        )}
         <button type="button" className="adm-tile" onClick={() => open('hunts')}>
           <b>{data.hunt ? data.hunt.status : 'None'}</b>
           <span>{data.hunt ? `${data.hunt.name}, ${count(data.hunt.guesses)} ${data.hunt.guesses === 1 ? 'guess' : 'guesses'}` :'No hunt running'}</span>

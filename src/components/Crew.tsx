@@ -28,7 +28,7 @@ export function Crew() {
     <section className="section wrap" id="crew">
       <div className="center-head">
         <h2>Join the Crew</h2>
-        <p>Three stops to the {formatMoney(PRIZE_POOL)} leaderboard. No forms, no entry fee, nothing to claim.</p>
+        <p>Three stops to the {formatMoney(PRIZE_POOL)} leaderboard. No sign-up form and no entry fee.</p>
       </div>
 
       <div className="hm-route">

@@ -9,6 +9,7 @@ import { handleAccount, handleAuth, isAdmin, isMod, sessionFromRequest } from '.
 import { handleBattles } from './battles';
 import { handleBingo } from './bingo';
 import { handleCalls } from './calls';
+import { handleClaims } from './claims';
 import { handleEarn, tick } from './earn';
 import { handleHunts } from './hunts';
 import { InputError, json, type Ctx, type Handler } from './http';
@@ -26,11 +27,11 @@ import { handleShop } from './shop';
  * one of the routes mods are allowed, so no feature has to check it itself.
  */
 
-const FEATURES: Handler[] = [handleAuth, handleAccount, handleShop, handleHunts, handleBattles, handleBingo, handleProvider, handleCalls, handleEarn, handleKick, handleAdmin];
+const FEATURES: Handler[] = [handleAuth, handleAccount, handleShop, handleHunts, handleBattles, handleBingo, handleProvider, handleCalls, handleClaims, handleEarn, handleKick, handleAdmin];
 
 /**
  * What a mod may call: the stream tools and the order queue. Shop items,
- * Berries, players, the mod list and the chat bot stay admins-only.
+ * Berries, players, prize claims, the mod list and the chat bot stay admins-only.
  */
 const MOD_ROUTES = [
   /^\/api\/admin\/overview$/,

@@ -53,6 +53,7 @@ export function SiteFooter({ season = null }: { season?: Season | null }) {
             <Link href="/bonus-hunts">Bonus Hunts</Link>
             <Link href="/calls">Slot Calls</Link>
             <Link href="/hall-of-fame">Hall of Fame</Link>
+            <Link href="/claim">Claim a Prize</Link>
             <Link href="/privacy">Privacy</Link>
             <a href={ROOBET.url} target="_blank" rel="noreferrer">
               Visit {ROOBET.name}
