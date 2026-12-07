@@ -7,8 +7,9 @@ import { BOARD } from './site';
  *
  * Each season needs its own art in /public/art, named with the season on the
  * end: hero-christmas.webp and .mp4, flag-christmas.webp and .mp4, and
- * emblem-christmas.webp. A season is added by painting that set and listing
- * its dates here; outside every season the plain set is shown.
+ * emblem-christmas.webp; and its share picture in /public, og-christmas.jpg.
+ * A season is added by painting that set and listing its dates here; outside
+ * every season the plain set is shown.
  *
  * Dates are month and day on the leaderboard's clock, both ends included, and
  * a season may run over New Year.

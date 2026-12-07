@@ -4,7 +4,7 @@
  */
 
 /** Where the site lives. Canonical links and share images are built on it. */
-const DOMAIN = 'https://shmeku.com';
+const DOMAIN = 'https://shmekuu.com';
 
 /**
  * A production build is the live site unless told otherwise; set

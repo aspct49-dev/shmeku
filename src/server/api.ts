@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { SITE } from '@/lib/site';
+
 import { handleAdmin } from './admin';
 import { handleAccount, handleAuth, isAdmin, isMod, sessionFromRequest } from './auth';
 import { handleBattles } from './battles';
@@ -37,6 +39,22 @@ const MOD_ROUTES = [
   /^\/api\/admin\/provider(\/|$)/,
 ];
 
+/**
+ * The address the site answers as: what Kick is told to send people back to.
+ *
+ * AUTH_URL wins when set. Otherwise a visit to the site's own domain is
+ * answered as SITE.url whether it came in with www. or without, because the
+ * Kick app lists one address and refuses any other. Anywhere else (localhost,
+ * a preview link) it is the address the visit came in on.
+ */
+function publicBase(proto: string, host: string): string {
+  const fixed = (process.env.AUTH_URL ?? '').trim().replace(/\/+$/, '');
+  if (fixed) return fixed;
+  const bare = (h: string) => h.toLowerCase().replace(/^www\./, '');
+  const site = URL.parse(SITE.url);
+  return site && bare(host) === bare(site.host) ? SITE.url : `${proto}://${host}`;
+}
+
 export async function handleApi(req: Request): Promise<Response> {
   try {
     const url = new URL(req.url);
@@ -46,7 +64,7 @@ export async function handleApi(req: Request): Promise<Response> {
 
     const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? url.host;
     const proto = req.headers.get('x-forwarded-proto')?.split(',')[0].trim() || url.protocol.replace(':', '');
-    const base = (process.env.AUTH_URL ?? '').trim().replace(/\/+$/, '') || `${proto}://${host}`;
+    const base = publicBase(proto, host);
 
     // A POST from another site's page is refused: the session cookie is not theirs to spend.
     if (req.method === 'POST') {
