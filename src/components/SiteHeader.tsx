@@ -27,6 +27,7 @@ const BEFORE: NavLink[] = [
 const AFTER: NavLink[] = [
   { href: '/bonus-hunts', label: 'Bonus Hunts' },
   { href: '/calls', label: 'Slot Calls' },
+  { href: '/claim', label: 'Claim' },
 ];
 
 export function SiteHeader({ season = null }: { season?: Season | null }) {
