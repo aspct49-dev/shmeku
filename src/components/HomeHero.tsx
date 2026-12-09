@@ -6,6 +6,7 @@ import { BOARD, PAID_PLACES, PRIZE_POOL, ROOBET, SITE } from '@/lib/site';
 import { Art } from './art';
 import { Loop } from './Loop';
 import { RoobetButton } from './RoobetButton';
+import { Snow } from './Snow';
 
 /**
  * Open sea under a clear sky, with the ship riding the swell and the name
@@ -22,14 +23,7 @@ export function Seascape({ word, mark = false, season = null }: { word: string; 
   return (
     <section className="hero">
       <Loop name={inSeason('hero', season)} priority />
-      {/* Snow over the Christmas scene: three sheets of flakes, far to near (see .hero-snow). */}
-      {season === 'christmas' && (
-        <div className="hero-snow" aria-hidden>
-          <i />
-          <i />
-          <i />
-        </div>
-      )}
+      {season === 'christmas' && <Snow />}
       {mark ? (
         <h1 className="hero-mark">
           <Art name="wordmark" alt={word} eager />
