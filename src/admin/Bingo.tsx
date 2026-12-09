@@ -270,7 +270,8 @@ function Runner({ game, bet, setBet, adopt, onDeleted }: { game: Game; bet: stri
           <p className="adm-quiet">
             Type what each bonus paid and save it. The bet above is used for every square until you change it. A miss is replaced from the pool
             straight away; if nobody is waiting, the square keeps showing the miss until you replace it. Squares are played in order unless
-            you press Roll random, which leaves the next one to chance.
+            you press Roll random, which leaves the next one to chance: the stream widget plays the roll for viewers and the bot says where it
+            landed.
           </p>
           <ol className="bg-board">
             {game.squares.map((s) => (

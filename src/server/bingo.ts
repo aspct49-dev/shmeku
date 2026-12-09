@@ -404,6 +404,7 @@ export const handleBingo: Handler = async (ctx) => {
       const from = others.length ? others : waiting;
       const chosen = from[randomInt(from.length)];
       b.upNext = chosen.index;
+      b.rolledAt = Date.now();
       fx.say.push(`The roll lands on square ${chosen.index + 1} in ${b.name}: @${chosen.player?.name}'s ${chosen.player?.slot} is up next.`);
       return b;
     }

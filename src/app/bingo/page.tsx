@@ -36,6 +36,8 @@ const lineKey = (line: number[] | null) => (line ? LINE_KEYS[BINGO_LINES.findInd
 type Mine = (entry: BingoEntry) => boolean;
 
 function Square({ bingo, square: s, isNext, mine }: { bingo: Bingo; square: BingoSquare; isNext: boolean; mine: Mine }) {
+  // Next because a roll chose it, not because it is the next in order.
+  const rolled = isNext && bingo.upNext === s.index;
   const holder = s.player;
   const onLine = bingo.line?.includes(s.index) ?? false;
   const missed = squareMissed(s);
@@ -67,7 +69,7 @@ function Square({ bingo, square: s, isNext, mine }: { bingo: Bingo; square: Bing
           <span className="bingo-sq-x">{formatMult(x)}</span>
         ) : isNext ? (
           <span className="tagchip" data-tone="now">
-            Up next
+            {rolled ? 'The roll’s pick' : 'Up next'}
           </span>
         ) : null}
         {missed && 'Missed'}

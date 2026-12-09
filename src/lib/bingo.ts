@@ -75,6 +75,8 @@ export type Bingo = {
   linePaidOut?: BingoPayout[];
   /** The square a roll chose to be played next (0 to 8). Null or missing: the board is played in order. */
   upNext?: number | null;
+  /** When that roll was made, in milliseconds: the stream widget plays the roll out for a few seconds after it. */
+  rolledAt?: number | null;
 };
 
 export const BINGO_SIZE = 9;

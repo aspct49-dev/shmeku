@@ -951,6 +951,48 @@ body {
   box-shadow: 0 calc(4 * var(--u)) 0 var(--ink);
   outline: var(--ln-sm) solid var(--ink);
 }
+/* A roll, played out: a gold frame hops round the squares still to be played
+   and stops on the one chance chose. Its path and timing come from the page
+   (overlay/bingo/page.tsx). The chosen square holds back its red frame and
+   its tag until the gold one has landed (--land). */
+.ovg-roll {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: calc(7 * var(--u)) solid var(--straw);
+  border-radius: var(--rad);
+  box-shadow:
+    0 0 0 var(--ln-sm) var(--ink),
+    inset 0 0 0 var(--ln-sm) var(--ink),
+    0 0 calc(28 * var(--u)) rgb(246 198 60 / 0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+/* The square's arrival (.ov-in) stays first in the list, so adding and
+   dropping the second animation does not play the arrival again. */
+.ovg-board[data-rolling] .ovg-sq[data-next] {
+  animation:
+    ov-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
+    ovg-hold 1ms var(--land) backwards;
+}
+.ovg-board[data-rolling] .ovg-sq[data-next] .ovg-tag {
+  animation: ovg-land 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) var(--land) backwards;
+}
+@keyframes ovg-hold {
+  from {
+    border-color: var(--ink);
+    box-shadow: var(--dp-sm);
+    outline-color: transparent;
+  }
+}
+@keyframes ovg-land {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
 .ovg-sq[data-empty] {
   background: var(--sea-900);
   box-shadow: none;
