@@ -22,6 +22,14 @@ export function Seascape({ word, mark = false, season = null }: { word: string; 
   return (
     <section className="hero">
       <Loop name={inSeason('hero', season)} priority />
+      {/* Snow over the Christmas scene: three sheets of flakes, far to near (see .hero-snow). */}
+      {season === 'christmas' && (
+        <div className="hero-snow" aria-hidden>
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
       {mark ? (
         <h1 className="hero-mark">
           <Art name="wordmark" alt={word} eager />

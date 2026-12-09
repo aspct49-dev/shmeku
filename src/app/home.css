@@ -75,6 +75,77 @@ html[data-season='christmas'] .hero {
   filter: drop-shadow(0 0.5vw 0 rgb(8 20 40 / 0.28));
 }
 
+/*
+ * Snow over the Christmas scene, drawn here and not in the film. Three sheets
+ * of flakes, each a pattern of dots repeated every --tile: a sheet slides down
+ * one --tile and starts again, which cannot be seen because the pattern
+ * repeats. The far sheet is small and slow, the near one large and quick. The
+ * sheets are tilted, so the fall drifts left the way the pennant blows; each
+ * is that much larger than the band so its edges never come into view.
+ */
+.hero-snow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hero-snow i {
+  position: absolute;
+  inset: calc(-1 * var(--tile) - 16vw) -40% -16vw;
+  background-repeat: repeat;
+  background-size: var(--tile) var(--tile);
+  animation: hero-snow var(--fall) linear infinite;
+  will-change: transform;
+}
+.hero-snow i:nth-child(1) {
+  --tile: 200px;
+  --fall: 11s;
+  --flake: rgb(255 255 255 / 0.8);
+  background-image:
+    radial-gradient(circle at 18px 30px, var(--flake) 0 1.6px, transparent 2.6px),
+    radial-gradient(circle at 74px 10px, var(--flake) 0 1.4px, transparent 2.4px),
+    radial-gradient(circle at 131px 54px, var(--flake) 0 1.8px, transparent 2.8px),
+    radial-gradient(circle at 176px 116px, var(--flake) 0 1.4px, transparent 2.4px),
+    radial-gradient(circle at 46px 100px, var(--flake) 0 1.6px, transparent 2.6px),
+    radial-gradient(circle at 102px 150px, var(--flake) 0 1.8px, transparent 2.8px),
+    radial-gradient(circle at 157px 182px, var(--flake) 0 1.4px, transparent 2.4px),
+    radial-gradient(circle at 11px 171px, var(--flake) 0 1.6px, transparent 2.6px);
+}
+.hero-snow i:nth-child(2) {
+  --tile: 300px;
+  --fall: 9s;
+  --flake: rgb(255 255 255 / 0.9);
+  background-image:
+    radial-gradient(circle at 35px 47px, var(--flake) 0 2.6px, transparent 3.8px),
+    radial-gradient(circle at 142px 19px, var(--flake) 0 2.2px, transparent 3.4px),
+    radial-gradient(circle at 245px 95px, var(--flake) 0 2.8px, transparent 4px),
+    radial-gradient(circle at 93px 158px, var(--flake) 0 2.4px, transparent 3.6px),
+    radial-gradient(circle at 199px 213px, var(--flake) 0 2.6px, transparent 3.8px),
+    radial-gradient(circle at 47px 260px, var(--flake) 0 2.8px, transparent 4px),
+    radial-gradient(circle at 276px 268px, var(--flake) 0 2.2px, transparent 3.4px);
+}
+.hero-snow i:nth-child(3) {
+  --tile: 440px;
+  --fall: 7s;
+  --flake: rgb(255 255 255 / 0.95);
+  background-image:
+    radial-gradient(circle at 63px 75px, var(--flake) 0 4.2px, transparent 6.2px),
+    radial-gradient(circle at 259px 31px, var(--flake) 0 3.6px, transparent 5.4px),
+    radial-gradient(circle at 393px 181px, var(--flake) 0 4.8px, transparent 7px),
+    radial-gradient(circle at 157px 251px, var(--flake) 0 3.8px, transparent 5.8px),
+    radial-gradient(circle at 322px 369px, var(--flake) 0 4.2px, transparent 6.2px),
+    radial-gradient(circle at 47px 393px, var(--flake) 0 3.6px, transparent 5.4px);
+}
+@keyframes hero-snow {
+  from {
+    transform: rotate(8deg) translate3d(0, 0, 0);
+  }
+  to {
+    transform: rotate(8deg) translate3d(0, var(--tile), 0);
+  }
+}
+
 /* The dock: a pale plank along the top, and the face of it beneath, which
    carries the pitch. */
 .dock {
@@ -1753,6 +1824,11 @@ html[data-season='christmas'] .hm-bounty-sky {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The film does not play either: the flakes hang where they are. */
+  .hero-snow i {
+    animation: none;
+    transform: rotate(8deg);
+  }
   .hm-berth,
   .hm-ticket,
   .hm-isle-art,
