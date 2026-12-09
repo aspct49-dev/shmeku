@@ -279,6 +279,34 @@ button {
   border-width: var(--line);
   font-size: 30px;
 }
+/* A face in a line of text, at the size of the lettering round it (the stream overlays use it too). */
+.avatar--inline {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 1.24em;
+  height: 1.24em;
+  margin-right: 0.34em;
+  border-width: max(1.5px, 0.07em);
+  vertical-align: middle;
+  translate: 0 -0.06em;
+}
+/* The letter is smaller than the lettering beside it, so its coin is sized in the letter's own em. */
+.avatar--inline.avatar--letter {
+  display: inline-grid;
+  width: 2em;
+  height: 2em;
+  margin-right: 0.55em;
+  font-size: 0.62em;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+  color: var(--ink);
+  translate: 0 -0.1em;
+}
+/* The face never ends a line with its name starting the next. */
+.who-face {
+  white-space: nowrap;
+}
 /* The coin, at the size of the figure beside it. */
 .berry {
   flex: none;

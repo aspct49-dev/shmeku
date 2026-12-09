@@ -2,11 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { Art } from '@/components/art';
+import { Who } from '@/components/Avatar';
 import { ProviderEntryForm } from '@/components/ProviderEntry';
 import { SlotThumb } from '@/components/SlotPicker';
 import { LiveRefresh } from '@/components/StreamActions';
 import { PageScene } from '@/components/PageScene';
 import { formatMult } from '@/lib/bracket';
+import { faceOf, type Faces } from '@/lib/faces';
 import { formatCount } from '@/lib/format';
 import {
   championOf,
@@ -30,6 +32,7 @@ import {
 } from '@/lib/provider';
 import { SITE, SOCIALS } from '@/lib/site';
 import { getSession } from '@/server/auth';
+import { facesFor } from '@/server/faces';
 import { allProviderBattles } from '@/server/provider';
 
 import '../features.css';
@@ -53,7 +56,7 @@ const listed = (names: string[]) => (names.length < 2 ? names.join('') : `${name
 
 type Mine = (entry: ProviderEntry) => boolean;
 
-function Crew({ round, team, index, up, mine }: { round: ProviderRound; team: ProviderTeam; index: number; up: number | null; mine: Mine }) {
+function Crew({ round, team, index, up, mine, faces }: { round: ProviderRound; team: ProviderTeam; index: number; up: number | null; mine: Mine; faces: Faces }) {
   const decided = round.winner !== null;
   const won = round.winner === index;
   const state = won ? 'won' : decided ? 'lost' : 'playing';
@@ -71,7 +74,9 @@ function Crew({ round, team, index, up, mine }: { round: ProviderRound; team: Pr
             <li key={m.name.toLowerCase()} data-next={up === i || undefined}>
               <SlotThumb name={m.slot} src={m.image} />
               <span className="prov-member-who">
-                <b>{m.name}</b>
+                <b>
+                  <Who name={m.name} src={faceOf(faces, m.name)} />
+                </b>
                 <i>{m.slot}</i>
               </span>
               <span className="prov-member-side">
@@ -100,7 +105,7 @@ function Crew({ round, team, index, up, mine }: { round: ProviderRound; team: Pr
   );
 }
 
-function Round({ battle, round, mine }: { battle: ProviderBattle; round: ProviderRound; mine: Mine }) {
+function Round({ battle, round, mine, faces }: { battle: ProviderBattle; round: ProviderRound; mine: Mine; faces: Faces }) {
   const over = battle.status === 'complete';
   const current = !over && currentRound(battle) === round;
   const up = current ? nextMember(round) : null;
@@ -134,14 +139,14 @@ function Round({ battle, round, mine }: { battle: ProviderBattle; round: Provide
       </header>
       <ol className="prov-crews" data-count={round.teams.length}>
         {round.teams.map((team, i) => (
-          <Crew key={`${i}:${team.provider}`} round={round} team={team} index={i} up={up?.team === i ? up.member : null} mine={mine} />
+          <Crew key={`${i}:${team.provider}`} round={round} team={team} index={i} up={up?.team === i ? up.member : null} mine={mine} faces={faces} />
         ))}
       </ol>
     </section>
   );
 }
 
-function BattleView({ battle, mine, signedIn }: { battle: ProviderBattle; mine: Mine; signedIn: boolean }) {
+function BattleView({ battle, mine, signedIn, faces }: { battle: ProviderBattle; mine: Mine; signedIn: boolean; faces: Faces }) {
   const over = battle.status === 'complete';
   const champion = championOf(battle);
   const semis = semisOf(battle);
@@ -200,7 +205,7 @@ function BattleView({ battle, mine, signedIn }: { battle: ProviderBattle; mine: 
       {battle.rounds.length === 0 && !over && <p className="page-note">No crews yet. They are drawn at random, live on stream.</p>}
 
       {[...battle.rounds].reverse().map((round) => (
-        <Round key={round.id} battle={battle} round={round} mine={mine} />
+        <Round key={round.id} battle={battle} round={round} mine={mine} faces={faces} />
       ))}
 
       {!over && (
@@ -240,7 +245,9 @@ function BattleView({ battle, mine, signedIn }: { battle: ProviderBattle; mine: 
                             <li key={e.name.toLowerCase()} data-mine={mine(e) || undefined}>
                               <SlotThumb name={e.slot} src={e.image} />
                               <span>
-                                <b>{e.name}</b>
+                                <b>
+                                  <Who name={e.name} src={faceOf(faces, e.name)} />
+                                </b>
                                 <i>{e.slot}</i>
                               </span>
                             </li>
@@ -269,6 +276,13 @@ export default async function ProviderBattlesPage({ searchParams }: { searchPara
   // An entry made with !crew in chat carries the same Kick name.
   const me = session ? { userId: session.id, name: session.kick.username } : null;
   const mine: Mine = (entry) => me !== null && sameViewer(entry, me);
+  // Kick profile pictures for every crew member, and for the part of each waiting crew that is listed.
+  const faces = battle
+    ? await facesFor([
+        ...battle.rounds.flatMap((r) => r.teams.flatMap((t) => t.members)),
+        ...crewsWaiting(battle.pool).flatMap((crew) => crew.entries.slice(0, WAITING_SHOWN)),
+      ])
+    : {};
 
   return (
     <div className="wrap page" data-skin="provider">
@@ -302,7 +316,7 @@ export default async function ProviderBattlesPage({ searchParams }: { searchPara
         </p>
       ) : (
         <>
-          <BattleView battle={battle} mine={mine} signedIn={Boolean(session)} />
+          <BattleView battle={battle} mine={mine} signedIn={Boolean(session)} faces={faces} />
         </>
       )}
 

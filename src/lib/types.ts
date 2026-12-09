@@ -203,6 +203,8 @@ export type SlotCall = {
   /** `kick-<Kick user id>`; null for a call an admin typed in. */
   userId: string | null;
   name: string;
+  /** The caller's Kick profile picture, when the call came with one. Missing on calls made before pictures were kept. */
+  avatar?: string | null;
   slot: string;
   provider: string;
   image: string | null;

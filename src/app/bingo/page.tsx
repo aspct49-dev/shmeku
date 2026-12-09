@@ -2,16 +2,19 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { Art } from '@/components/art';
+import { Who } from '@/components/Avatar';
 import { BingoEntryForm } from '@/components/BingoEntry';
 import { SlotThumb } from '@/components/SlotPicker';
 import { LiveRefresh } from '@/components/StreamActions';
 import { PageScene } from '@/components/PageScene';
 import { BINGO_LINES, BINGO_SIZE, nextSquare, paidCount, sameViewer, squareMissed, squareMultiplier, type Bingo, type BingoEntry, type BingoSquare } from '@/lib/bingo';
 import { formatMult } from '@/lib/bracket';
+import { faceOf, type Faces } from '@/lib/faces';
 import { formatCount } from '@/lib/format';
 import { SITE, SOCIALS } from '@/lib/site';
 import { getSession } from '@/server/auth';
 import { allBingos } from '@/server/bingo';
+import { facesFor } from '@/server/faces';
 
 import '../features.css';
 import '../stream.css';
@@ -35,7 +38,7 @@ const lineKey = (line: number[] | null) => (line ? LINE_KEYS[BINGO_LINES.findInd
 
 type Mine = (entry: BingoEntry) => boolean;
 
-function Square({ bingo, square: s, isNext, mine }: { bingo: Bingo; square: BingoSquare; isNext: boolean; mine: Mine }) {
+function Square({ bingo, square: s, isNext, mine, faces }: { bingo: Bingo; square: BingoSquare; isNext: boolean; mine: Mine; faces: Faces }) {
   // Next because a roll chose it, not because it is the next in order.
   const rolled = isNext && bingo.upNext === s.index;
   const holder = s.player;
@@ -62,7 +65,9 @@ function Square({ bingo, square: s, isNext, mine }: { bingo: Bingo; square: Bing
         <SlotThumb name={holder.slot} src={holder.image} />
         {s.paid && <span className="bingo-stamp">{onLine ? 'Bingo' : 'Paid'}</span>}
       </span>
-      <b className="bingo-sq-name">{holder.name}</b>
+      <b className="bingo-sq-name">
+        <Who name={holder.name} src={faceOf(faces, holder.name)} />
+      </b>
       <span className="bingo-sq-slot">{holder.slot}</span>
       <span className="bingo-sq-foot">
         {s.paid || missed ? (
@@ -83,7 +88,7 @@ function Square({ bingo, square: s, isNext, mine }: { bingo: Bingo; square: Bing
   );
 }
 
-function BingoView({ bingo, mine, signedIn }: { bingo: Bingo; mine: Mine; signedIn: boolean }) {
+function BingoView({ bingo, mine, signedIn, faces }: { bingo: Bingo; mine: Mine; signedIn: boolean; faces: Faces }) {
   const drawn = bingo.squares.length > 0;
   // Before the draw the board is nine blanks, so it is there to look forward to.
   const squares = drawn ? bingo.squares : Array.from({ length: BINGO_SIZE }, (_, index): BingoSquare => ({ index, player: null, bet: null, payout: null, paid: false, replaced: [] }));
@@ -159,7 +164,7 @@ function BingoView({ bingo, mine, signedIn }: { bingo: Bingo; mine: Mine; signed
       <section className="bingo-frame" aria-label="The bingo board">
         <ol className="bingo-board" data-line={lineKey(bingo.line)}>
           {squares.map((s) => (
-            <Square key={s.index} bingo={bingo} square={s} isNext={next?.index === s.index} mine={mine} />
+            <Square key={s.index} bingo={bingo} square={s} isNext={next?.index === s.index} mine={mine} faces={faces} />
           ))}
         </ol>
         {bingo.status !== 'complete' && (
@@ -180,7 +185,9 @@ function BingoView({ bingo, mine, signedIn }: { bingo: Bingo; mine: Mine; signed
               <li key={e.name.toLowerCase()} data-mine={mine(e) || undefined}>
                 <SlotThumb name={e.slot} src={e.image} />
                 <span>
-                  <b>{e.name}</b>
+                  <b>
+                    <Who name={e.name} src={faceOf(faces, e.name)} />
+                  </b>
                   <i>{e.slot}</i>
                 </span>
               </li>
@@ -202,6 +209,8 @@ export default async function BingoPage({ searchParams }: { searchParams: Promis
   const me = session ? { userId: session.id, name: session.kick.username } : null;
   const mine: Mine = (entry) => me !== null && sameViewer(entry, me);
   const others = bingos.filter((x) => x.id !== bingo?.id).slice(0, 8);
+  // Kick profile pictures for everyone on the board and the part of the pool that is listed.
+  const faces = bingo ? await facesFor([...bingo.squares.map((s) => s.player), ...bingo.pool.slice(0, POOL_SHOWN)]) : {};
 
   return (
     <div className="wrap page" data-skin="bingo">
@@ -235,7 +244,7 @@ export default async function BingoPage({ searchParams }: { searchParams: Promis
         </p>
       ) : (
         <>
-          <BingoView bingo={bingo} mine={mine} signedIn={Boolean(session)} />
+          <BingoView bingo={bingo} mine={mine} signedIn={Boolean(session)} faces={faces} />
         </>
       )}
 

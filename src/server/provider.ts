@@ -307,7 +307,7 @@ onChat('provider', async (msg) => {
   if (!current || !takingEntries(current)) return;
   try {
     const picked = await slotFor(cmd.rest.slice(0, 60));
-    const who = { userId: `kick-${msg.kickId}`, name: msg.username.slice(0, 40), avatar: null };
+    const who = { userId: `kick-${msg.kickId}`, name: msg.username.slice(0, 40), avatar: msg.avatar ?? null };
     await change(current.id, 'chat', (b) => enter(b, who, picked));
   } catch (err) {
     if (!(err instanceof InputError)) throw err;

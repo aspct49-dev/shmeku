@@ -45,7 +45,7 @@ const KEEP = 500;
 
 export const allCalls = () => read<SlotCalls>(TABLE, EMPTY);
 
-type Caller = { userId: string | null; name: string };
+type Caller = { userId: string | null; name: string; avatar?: string | null };
 
 const sameCaller = (c: SlotCall, who: Caller) => (who.userId !== null && c.userId === who.userId) || c.name.toLowerCase() === who.name.toLowerCase();
 const money = (n: number) => formatMoney(n, { cents: !Number.isInteger(n) });
@@ -76,11 +76,11 @@ export async function placeCall(who: Caller, typed: string, force = false): Prom
       const mine = force ? undefined : s.calls.find((c) => c.status === 'waiting' && sameCaller(c, who));
       if (mine) {
         changed = true;
-        call = { ...mine, ...slot, userId: who.userId ?? mine.userId, name: who.name };
+        call = { ...mine, ...slot, userId: who.userId ?? mine.userId, name: who.name, avatar: who.avatar ?? mine.avatar ?? null };
         return { ...s, calls: s.calls.map((c) => (c.id === mine.id ? (call as SlotCall) : c)) };
       }
       if (s.calls.filter((c) => c.status === 'waiting').length >= MAX_WAITING) throw new InputError('The queue is full. Try again once a few have been played.', 409);
-      call = { id: newId(), userId: who.userId, name: who.name, ...slot, at: Date.now(), status: 'waiting', bet: null, win: null, doneAt: null };
+      call = { id: newId(), userId: who.userId, name: who.name, avatar: who.avatar ?? null, ...slot, at: Date.now(), status: 'waiting', bet: null, win: null, doneAt: null };
       return { ...s, calls: trimmed([...s.calls, call]) };
     },
     EMPTY,
@@ -99,7 +99,7 @@ onChat('calls', async (msg) => {
   // Closed, or nothing after the command: stay quiet, chat is busy enough.
   if (!state.open || !cmd.rest) return;
   try {
-    const { call, place, changed } = await placeCall({ userId: `kick-${msg.kickId}`, name: msg.username.slice(0, 40) }, cmd.rest.slice(0, 60));
+    const { call, place, changed } = await placeCall({ userId: `kick-${msg.kickId}`, name: msg.username.slice(0, 40), avatar: msg.avatar ?? null }, cmd.rest.slice(0, 60));
     if (state.announce) {
       const aside = call.matched ? '' : ' (not in the Roobet list, kept as typed)';
       sendChat(`@${call.name} ${changed ? 'changed their call to' : 'called'} ${call.slot}${aside}, #${place} in the queue.`);
@@ -118,7 +118,7 @@ export const handleCalls: Handler = async (ctx) => {
   if (path === '/api/calls' || path === '/api/calls/cancel') {
     needPost(ctx);
     const user = signedIn(ctx);
-    const who = { userId: user.id, name: user.kick.username };
+    const who = { userId: user.id, name: user.kick.username, avatar: user.kick.avatar };
     if (path === '/api/calls') {
       const { call, place } = await placeCall(who, String(body.slot ?? ''));
       return json(200, { call, place });

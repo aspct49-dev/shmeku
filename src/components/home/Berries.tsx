@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 
+import { faceOf, type Faces } from '@/lib/faces';
 import { formatCount } from '@/lib/format';
 import { SITE } from '@/lib/site';
 import type { EarnRule, Purse, ShopItem } from '@/lib/types';
-import { Avatar } from '../AccountButton';
+import { Avatar } from '../Avatar';
 import { Art, Spark } from '../art';
 import { Command } from './OnStream';
 import type { Pulse } from './pulse';
@@ -35,7 +36,7 @@ const berries = (n: number) => (n === 1 ? '1 Berry' : `${formatCount(n)} Berries
  * right now; a hunt or a bingo is listed with a figure only when the figure
  * is on record.
  */
-export function Berries({ earners, items, pulse, rules }: { earners: Purse[]; items: ShopItem[]; pulse: Pulse; rules: EarnRule[] }) {
+export function Berries({ earners, items, pulse, rules, faces }: { earners: Purse[]; items: ShopItem[]; pulse: Pulse; rules: EarnRule[]; faces: Faces }) {
   const hunt = pulse.hunt?.hunt ?? null;
   const bingo = pulse.bingo?.bingo ?? null;
 
@@ -122,7 +123,7 @@ export function Berries({ earners, items, pulse, rules }: { earners: Purse[]; it
             <ol className="hm-earners">
               {earners.map((p) => (
                 <li key={p.name}>
-                  <Avatar name={p.name} src={null} />
+                  <Avatar name={p.name} src={faceOf(faces, p.name)} />
                   <b>{p.name}</b>
                   <span>{formatCount(p.earned)}</span>
                 </li>

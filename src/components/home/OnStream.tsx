@@ -2,9 +2,11 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { formatMult } from '@/lib/bracket';
+import { faceOf, type Faces } from '@/lib/faces';
 import { formatCount, formatMoney } from '@/lib/format';
 import { SITE, SOCIALS } from '@/lib/site';
 import { Art } from '../art';
+import { Who } from '../Avatar';
 import { KickIcon } from '../icons';
 import { SlotThumb } from '../SlotPicker';
 import type { Pulse } from './pulse';
@@ -132,7 +134,7 @@ function HuntBerth({ pulse }: { pulse: Pulse }) {
   );
 }
 
-function BattleBerth({ pulse }: { pulse: Pulse }) {
+function BattleBerth({ pulse, faces }: { pulse: Pulse; faces: Faces }) {
   const on = pulse.battle;
   if (on?.battle.status === 'open') {
     const { battle } = on;
@@ -168,7 +170,15 @@ function BattleBerth({ pulse }: { pulse: Pulse }) {
             <Art name="emblem" className="hm-berth-mark" />
           )
         }
-        main={match ? `${match.player1.name} against ${match.player2.name}` : battle.name}
+        main={
+          match ? (
+            <>
+              <Who name={match.player1.name} src={faceOf(faces, match.player1.name)} /> against <Who name={match.player2.name} src={faceOf(faces, match.player2.name)} />
+            </>
+          ) : (
+            battle.name
+          )
+        }
         sub={`${decided} of ${battle.matches.length} matches decided`}
         foot={match && (match.mult1 !== null || match.mult2 !== null) ? `${formatMult(match.mult1)} to ${formatMult(match.mult2)} so far` : battle.name}
       />
@@ -183,7 +193,7 @@ function BattleBerth({ pulse }: { pulse: Pulse }) {
       tone="off"
       flag={last ? 'Last champion' : 'None yet'}
       pic={<Art name="emblem" className="hm-berth-mark" />}
-      main={last?.champion?.name ?? 'No champion yet'}
+      main={last?.champion ? <Who name={last.champion.name} src={faceOf(faces, last.champion.name)} /> : 'No champion yet'}
       sub={
         last
           ? `Won ${last.battle.name}${last.champion?.slot ? ` on ${last.champion.slot}` : ''}`
@@ -193,7 +203,7 @@ function BattleBerth({ pulse }: { pulse: Pulse }) {
   );
 }
 
-function BingoBerth({ pulse }: { pulse: Pulse }) {
+function BingoBerth({ pulse, faces }: { pulse: Pulse; faces: Faces }) {
   const on = pulse.bingo;
   if (on?.bingo.status === 'open') {
     const { bingo } = on;
@@ -234,7 +244,7 @@ function BingoBerth({ pulse }: { pulse: Pulse }) {
   }
 
   const last = pulse.lastBingo;
-  const line = last?.line?.map((i) => last.squares.find((s) => s.index === i)?.player?.name).filter(Boolean) ?? [];
+  const line = last?.line?.map((i) => last.squares.find((s) => s.index === i)?.player?.name).filter((n): n is string => Boolean(n)) ?? [];
   return (
     <Berth
       href="/bingo"
@@ -254,7 +264,18 @@ function BingoBerth({ pulse }: { pulse: Pulse }) {
           <EmptyBoard />
         )
       }
-      main={last ? (line.length ? line.join(', ') : last.name) : 'No board on record'}
+      main={
+        last
+          ? line.length
+            ? line.map((name, i) => (
+                <span key={name} className="hm-berth-who">
+                  <Who name={name} src={faceOf(faces, name)} />
+                  {i < line.length - 1 && ', '}
+                </span>
+              ))
+            : last.name
+          : 'No board on record'
+      }
       sub={
         last
           ? line.length
@@ -266,7 +287,7 @@ function BingoBerth({ pulse }: { pulse: Pulse }) {
   );
 }
 
-function CallsBerth({ pulse }: { pulse: Pulse }) {
+function CallsBerth({ pulse, faces }: { pulse: Pulse; faces: Faces }) {
   const { open, playing, waiting, last } = pulse.calls;
   if (playing) {
     return (
@@ -277,7 +298,11 @@ function CallsBerth({ pulse }: { pulse: Pulse }) {
         flag="Playing now"
         pic={<SlotThumb name={playing.slot} src={playing.image} />}
         main={playing.slot}
-        sub={`Called by ${playing.name}`}
+        sub={
+          <>
+            Called by <Who name={playing.name} src={faceOf(faces, playing.name)} />
+          </>
+        }
         foot={open ? <Command>!call sweet bonanza</Command> : `${formatCount(waiting)} waiting, calls closed`}
       />
     );
@@ -306,7 +331,16 @@ function CallsBerth({ pulse }: { pulse: Pulse }) {
       flag={last ? 'Last call' : 'None yet'}
       pic={last ? <SlotThumb name={last.slot} src={last.image} /> : <Art name="hat" className="hm-berth-hat" />}
       main={last ? last.slot : 'No call on record'}
-      sub={last ? `${last.name}'s call ${paid}` : 'Chat picks the next slot. The first call lands here.'}
+      sub={
+        last ? (
+          <>
+            <Who name={last.name} src={faceOf(faces, last.name)} />
+            &apos;s call {paid}
+          </>
+        ) : (
+          'Chat picks the next slot. The first call lands here.'
+        )
+      }
     />
   );
 }
@@ -314,7 +348,7 @@ function CallsBerth({ pulse }: { pulse: Pulse }) {
 /** What Kick last said about the stream. `known` is false until it has answered. */
 export type StreamState = { live: boolean; known: boolean };
 
-export function OnStream({ pulse, stream }: { pulse: Pulse; stream: StreamState }) {
+export function OnStream({ pulse, stream, faces }: { pulse: Pulse; stream: StreamState; faces: Faces }) {
   const on = pulse.anyLive;
   // Something can be open with the stream off: a hunt taking guesses overnight, say.
   const title = on ? (stream.known && !stream.live ? 'Open Right Now' : 'On Stream Now') : stream.live ? 'Live on Kick Now' : 'Between Streams';
@@ -346,9 +380,9 @@ export function OnStream({ pulse, stream }: { pulse: Pulse; stream: StreamState 
 
         <ul className="hm-berths">
           <HuntBerth pulse={pulse} />
-          <BattleBerth pulse={pulse} />
-          <BingoBerth pulse={pulse} />
-          <CallsBerth pulse={pulse} />
+          <BattleBerth pulse={pulse} faces={faces} />
+          <BingoBerth pulse={pulse} faces={faces} />
+          <CallsBerth pulse={pulse} faces={faces} />
         </ul>
 
         {on && stream.live && <p className="hm-now-watch">{watch}</p>}

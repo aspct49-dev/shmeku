@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 
 import { Art } from '@/components/art';
+import { Who } from '@/components/Avatar';
 import { CALL_ROWS, readNumber, sizeOf, type Query } from '@/components/overlay/catalog';
 import { Chip, Frame, Head, SayInChat } from '@/components/overlay/frame';
 import { SlotArt } from '@/components/overlay/SlotArt';
+import { faceOf } from '@/lib/faces';
 import { allCalls } from '@/server/calls';
+import { facesFor } from '@/server/faces';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +26,8 @@ export default async function CallsOverlay({ searchParams }: { searchParams: Pro
 
   const next = waiting.slice(0, readNumber(q, CALL_ROWS));
   const more = waiting.length - next.length;
+  // Each caller's Kick profile picture, beside their name. The big picture stays the slot's.
+  const faces = await facesFor([playing, ...next]);
 
   return (
     <Frame name="calls" size={sizeOf('calls', q)}>
@@ -38,7 +43,10 @@ export default async function CallsOverlay({ searchParams }: { searchParams: Pro
             </span>
             <b className="ov-title">{playing.slot}</b>
             <span className="ov-sub">
-              Called by <b>{playing.name}</b>
+              Called by{' '}
+              <b>
+                <Who name={playing.name} src={faceOf(faces, playing.name)} eager />
+              </b>
             </span>
           </div>
         </section>
@@ -63,7 +71,9 @@ export default async function CallsOverlay({ searchParams }: { searchParams: Pro
               <SlotArt name={c.slot} src={c.image} />
               <span className="ov-row-text">
                 <b>{c.slot}</b>
-                <i>{c.name}</i>
+                <i>
+                  <Who name={c.name} src={faceOf(faces, c.name)} eager />
+                </i>
               </span>
             </li>
           ))}

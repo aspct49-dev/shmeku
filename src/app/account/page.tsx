@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { Avatar } from '@/components/AccountButton';
+import { Avatar } from '@/components/Avatar';
 import { Art } from '@/components/art';
 import { KickIcon } from '@/components/icons';
 import { LogoutButton, RoobetForm } from '@/components/StreamActions';

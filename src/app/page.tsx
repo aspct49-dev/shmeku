@@ -17,6 +17,7 @@ import { topEarners } from '@/server/berries';
 import { allBingos } from '@/server/bingo';
 import { allCalls } from '@/server/calls';
 import { earnRules, earnSettings, type EarnSettings } from '@/server/earn';
+import { facesFor, peopleIn } from '@/server/faces';
 import { allHunts } from '@/server/hunts';
 import { isLive, liveStatus } from '@/server/kick/chat';
 import { visibleItems } from '@/server/shop';
@@ -62,15 +63,32 @@ export default async function HomePage() {
   const hall = hallOfFame({ hunts, battles, calls: calls.calls, bingos });
   const rules = earn ? earnRules(earn) : [];
 
+  // Kick profile pictures for the names this page shows.
+  const match = pulse.battle?.match;
+  const faces = await facesFor(
+    [
+      ...earners.map((p) => p.name),
+      match?.player1.name,
+      match?.player2.name,
+      pulse.lastBattle?.champion?.name,
+      pulse.calls.playing,
+      pulse.calls.last,
+      ...(pulse.lastBingo?.line ?? []).map((i) => pulse.lastBingo?.squares.find((s) => s.index === i)?.player),
+      hall.fighters[0]?.name,
+      hall.guessers[0]?.name,
+    ],
+    peopleIn({ hunts, battles, bingos, calls: calls.calls }),
+  );
+
   return (
     <>
       <LiveRefresh seconds={15} />
       <HomeHero season={seasonAt()} />
-      <OnStream pulse={pulse} stream={stream} />
+      <OnStream pulse={pulse} stream={stream} faces={faces} />
       <Bounty standings={standings} period={period} />
       <SeaChart pulse={pulse} items={items} />
-      <Berries earners={earners} items={items} pulse={pulse} rules={rules} />
-      <FameStrip hall={hall} />
+      <Berries earners={earners} items={items} pulse={pulse} rules={rules} faces={faces} />
+      <FameStrip hall={hall} faces={faces} />
       <Crew />
       <SocialCards />
     </>

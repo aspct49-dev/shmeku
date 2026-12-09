@@ -240,6 +240,19 @@ body {
   object-fit: cover;
   background: var(--sea-800);
 }
+/* A slot's picture in a line of text, at the size of the lettering round it. */
+.ov-art.ov-art--inline {
+  display: inline-block;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 0.3em;
+  vertical-align: middle;
+  translate: 0 -0.08em;
+}
+.ov-art--blank.ov-art--inline {
+  display: inline-grid;
+  font-size: 0.8em;
+}
 .ov-art--blank {
   display: grid;
   place-items: center;

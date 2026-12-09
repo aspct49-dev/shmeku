@@ -130,6 +130,11 @@ export default function PrivacyPage() {
             the guess, and the time. Entries are shown on this site and on stream, beside your Kick name.
           </p>
           <p>
+            Wherever the site shows a Kick name (an entry, a slot call, a guess, the top earners, the records) it shows that account&apos;s
+            public Kick profile picture beside it. The site keeps only the picture&apos;s address: Kick sends it with a chat command, or
+            the site asks Kick for it by name. If you change or remove the picture on Kick, the site follows within a few days.
+          </p>
+          <p>
             Every message in {streamer}&apos;s Kick chat reaches the site so it can look for a command. A message that is not a command is
             not saved. For about ten minutes the server holds a marker for each message in memory, not on disk, so the same message is never
             counted twice.

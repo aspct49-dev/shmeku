@@ -2,12 +2,15 @@ import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
 
 import { Art } from '@/components/art';
+import { Who } from '@/components/Avatar';
 import { HOLD, readNumber, sizeOf, stillFresh, type Query } from '@/components/overlay/catalog';
 import { Chip, Frame, Head, SayInChat, longName, u } from '@/components/overlay/frame';
 import { SlotArt } from '@/components/overlay/SlotArt';
 import { BINGO_SIZE, findLine, nextSquare, paidCount, squareMissed, squareMultiplier, squareWaiting } from '@/lib/bingo';
 import { formatMult } from '@/lib/bracket';
+import { faceOf } from '@/lib/faces';
 import { allBingos } from '@/server/bingo';
+import { facesFor } from '@/server/faces';
 
 export const dynamic = 'force-dynamic';
 
@@ -102,6 +105,8 @@ export default async function BingoOverlay({ searchParams }: { searchParams: Pro
     );
   }
 
+  // Each holder's Kick profile picture, beside their name. The square's picture stays the slot's.
+  const faces = await facesFor(bingo.squares.map((s) => s.player));
   const done = bingo.status === 'complete';
   const line = bingo.line ?? findLine(bingo.squares);
   const paid = paidCount(bingo.squares);
@@ -178,7 +183,7 @@ export default async function BingoOverlay({ searchParams }: { searchParams: Pro
                   {s.paid && <span className="ovg-paid">Paid</span>}
                 </div>
                 <div className="ovg-who">
-                  <b data-long={who ? longName(who.name) : undefined}>{who ? who.name : 'Open square'}</b>
+                  <b data-long={who ? longName(who.name) : undefined}>{who ? <Who name={who.name} src={faceOf(faces, who.name)} eager /> : 'Open square'}</b>
                   <i>{who ? who.slot : 'Waiting for a player'}</i>
                 </div>
               </li>

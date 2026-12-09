@@ -16,8 +16,9 @@ export const u = (n: number) => `calc(${n} * var(--u))`;
 /**
  * Kick names run to 25 letters and the lettering is wide: a long name is set
  * a size or two smaller (see [data-long] in the stylesheet) before it is cut.
+ * The name's face stands in front of it and is about two letters wide.
  */
-export const longName = (name: string) => (name.length > 16 ? 2 : name.length > 11 ? 1 : undefined);
+export const longName = (name: string) => (name.length > 14 ? 2 : name.length > 9 ? 1 : undefined);
 
 export function Frame({ name, size, center, children }: { name: string; size: Size; center?: boolean; children: ReactNode }) {
   return (

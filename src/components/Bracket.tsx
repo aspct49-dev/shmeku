@@ -3,7 +3,9 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 
 import { championOf, currentMatch, formatMult, matchReady, matchScored, matchesInRound, roundLabel, roundsIn, winnerOf } from '@/lib/bracket';
+import { faceOf, type Faces } from '@/lib/faces';
 import type { Fighter, Match } from '@/lib/types';
+import { Who } from './Avatar';
 import { SlotPicker, SlotThumb } from './SlotPicker';
 
 /**
@@ -138,7 +140,7 @@ function SlotCell({ player, onPlayer }: { player: Fighter; onPlayer: (patch: Par
   );
 }
 
-function Row({ match, which, g, handlers }: { match: Match; which: 1 | 2; g: Geometry; handlers?: BracketHandlers }) {
+function Row({ match, which, g, handlers, faces }: { match: Match; which: 1 | 2; g: Geometry; handlers?: BracketHandlers; faces?: Faces }) {
   const player = which === 1 ? match.player1 : match.player2;
   const mult = which === 1 ? match.mult1 : match.mult2;
   const state = !match.winner ? 'open' : match.winner === (which === 1 ? 'p1' : 'p2') ? 'won' : 'lost';
@@ -163,7 +165,7 @@ function Row({ match, which, g, handlers }: { match: Match; which: 1 | 2; g: Geo
             onChange={(e) => handlers?.onPlayer(match.id, which, { name: e.target.value.slice(0, 40) })}
           />
         ) : (
-          <span className="br-name">{who}</span>
+          <span className="br-name">{empty ? who : <Who name={who} src={faceOf(faces, who)} />}</span>
         )}
         {open && !empty ? (
           <SlotCell player={player} onPlayer={(patch) => handlers?.onPlayer(match.id, which, patch)} />
@@ -186,7 +188,7 @@ function Row({ match, which, g, handlers }: { match: Match; which: 1 | 2; g: Geo
   );
 }
 
-function Card({ match, g, live, handlers }: { match: Match; g: Geometry; live: boolean; handlers?: BracketHandlers }) {
+function Card({ match, g, live, handlers, faces }: { match: Match; g: Geometry; live: boolean; handlers?: BracketHandlers; faces?: Faces }) {
   const ready = matchReady(match);
   return (
     <div
@@ -195,9 +197,9 @@ function Card({ match, g, live, handlers }: { match: Match; g: Geometry; live: b
       data-waiting={!ready || undefined}
       style={{ top: cardTop(g, match.round, match.position), left: colX(g, match.round), width: g.colW, height: cardH(g) }}
     >
-      <Row match={match} which={1} g={g} handlers={handlers} />
+      <Row match={match} which={1} g={g} handlers={handlers} faces={faces} />
       <span className="br-rule" aria-hidden />
-      <Row match={match} which={2} g={g} handlers={handlers} />
+      <Row match={match} which={2} g={g} handlers={handlers} faces={faces} />
       {live && !handlers && <span className="br-live-tag">Live</span>}
       {handlers && (
         <div className="br-foot" style={{ height: g.footH }}>
@@ -221,8 +223,10 @@ function Card({ match, g, live, handlers }: { match: Match; g: Geometry; live: b
 /**
  * A knockout bracket with wires. Pass `handlers` and it becomes the admin's
  * editor. `upNext` is the match a roll chose to be played next, if any.
+ * `faces` are the players' Kick profile pictures, by name; without them a
+ * player gets the first letter of their name.
  */
-export function Bracket({ matches, handlers, upNext }: { matches: Match[]; handlers?: BracketHandlers; upNext?: string | null }) {
+export function Bracket({ matches, handlers, upNext, faces }: { matches: Match[]; handlers?: BracketHandlers; upNext?: string | null; faces?: Faces }) {
   const rounds = roundsIn(matches);
   if (!rounds) return null;
   const g = handlers ? EDIT : viewGeometry(rounds);
@@ -245,7 +249,7 @@ export function Bracket({ matches, handlers, upNext }: { matches: Match[]; handl
           Champion
         </p>
         {matches.map((m) => (
-          <Card key={m.id} match={m} g={g} live={m.id === live} handlers={handlers} />
+          <Card key={m.id} match={m} g={g} live={m.id === live} handlers={handlers} faces={faces} />
         ))}
         <div
           className="br-champ"
@@ -256,7 +260,9 @@ export function Bracket({ matches, handlers, upNext }: { matches: Match[]; handl
             <>
               <SlotThumb className="br-art" name={champion.slot || champion.name} src={champion.image} />
               <span className="br-who">
-                <span className="br-champ-name">{champion.name}</span>
+                <span className="br-champ-name">
+                  <Who name={champion.name} src={faceOf(faces, champion.name)} />
+                </span>
                 {champion.slot && <span className="br-slot">{champion.slot}</span>}
               </span>
             </>

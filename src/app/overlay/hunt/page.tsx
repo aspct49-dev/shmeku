@@ -2,12 +2,14 @@ import type { Metadata } from 'next';
 import type { CSSProperties, ReactNode } from 'react';
 
 import { Art } from '@/components/art';
+import { Who } from '@/components/Avatar';
 import { HOLD, HUNT_LIST, HUNT_ROWS, flagIn, readNumber, sizeOf, stillFresh, type Query } from '@/components/overlay/catalog';
 import { Chip, Frame, Head } from '@/components/overlay/frame';
 import { SlotArt } from '@/components/overlay/SlotArt';
 import { formatMult } from '@/lib/bracket';
 import { formatCount, formatMoney } from '@/lib/format';
 import { bonusMultiplier, huntStats } from '@/lib/hunt';
+import { facesFor } from '@/server/faces';
 import { allHunts } from '@/server/hunts';
 
 export const dynamic = 'force-dynamic';
@@ -42,6 +44,9 @@ export default async function HuntOverlay({ searchParams }: { searchParams: Prom
   const finished = hunt.status === 'finished';
   const up = s.profit >= 0;
   const bonuses = `${s.count} ${s.count === 1 ? 'bonus' : 'bonuses'}`;
+  // The winning guesser's Kick profile picture, beside their name.
+  const winner = finished ? hunt.winner : null;
+  const face = winner ? ((await facesFor([winner], hunt.guesses))[winner.name.trim().toLowerCase()] ?? null) : null;
 
   // What the parchment says when no bonus is being opened.
   let moment: { art: 'chest-shut' | 'chest-open'; label: string; title: string; sub: ReactNode };
@@ -53,9 +58,12 @@ export default async function HuntOverlay({ searchParams }: { searchParams: Prom
       sub: (
         <>
           {s.totalX !== null ? `${formatMult(s.totalX)} overall` : `From ${bonuses}`}
-          {hunt.winner && (
+          {winner && (
             <>
-              . Closest guess: <b>{hunt.winner.name}</b>
+              . Closest guess:{' '}
+              <b>
+                <Who name={winner.name} src={face} eager />
+              </b>
             </>
           )}
         </>

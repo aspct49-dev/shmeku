@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
-import { Avatar } from '@/components/AccountButton';
+import { Avatar } from '@/components/Avatar';
 import { Art } from '@/components/art';
 import { KickIcon } from '@/components/icons';
 import { CancelOrder, RedeemButton, type RedeemState } from '@/components/ShopActions';
@@ -11,6 +11,7 @@ import type { ShopItem, ShopOrder } from '@/lib/types';
 import { findPlayer, getSession } from '@/server/auth';
 import { balanceOf, topEarners } from '@/server/berries';
 import { earnRules, earnSettings, type EarnSettings } from '@/server/earn';
+import { facesFor } from '@/server/faces';
 import { botStatus } from '@/server/kick/bot';
 import { ordersOf, visibleItems } from '@/server/shop';
 
@@ -109,6 +110,8 @@ export default async function ShopPage() {
   ]);
   const roobet = player?.roobet ?? null;
   const me = session?.kick.username.toLowerCase() ?? null;
+  // Kick profile pictures for the top earners.
+  const faces = await facesFor(top.map((p) => p.name));
 
   const stateOf = (item: ShopItem): RedeemState => {
     if (item.stock !== null && item.stock <= 0) return 'soldout';
@@ -265,7 +268,7 @@ export default async function ShopPage() {
                 return (
                   <li key={p.name} data-mine={mine || undefined}>
                     <div className="row-main">
-                      <Avatar name={p.name} src={null} />
+                      <Avatar name={p.name} src={faces[p.name.toLowerCase()]} />
                       <b>{p.name}</b>
                       {mine && <span className="row-you">you</span>}
                     </div>

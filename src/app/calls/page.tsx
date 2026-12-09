@@ -1,14 +1,17 @@
 import type { Metadata } from 'next';
 
+import { Who } from '@/components/Avatar';
 import { SlotThumb } from '@/components/SlotPicker';
 import { CallForm, LiveRefresh } from '@/components/StreamActions';
 import { PageScene } from '@/components/PageScene';
 import { formatMult } from '@/lib/bracket';
+import { faceOf, type Faces } from '@/lib/faces';
 import { formatMoney } from '@/lib/format';
 import { SITE, SOCIALS } from '@/lib/site';
 import type { SlotCall } from '@/lib/types';
 import { getSession } from '@/server/auth';
 import { allCalls } from '@/server/calls';
+import { facesFor } from '@/server/faces';
 
 import '../features.css';
 import '../stream.css';
@@ -24,7 +27,7 @@ const money = (n: number) => formatMoney(n, { cents: true });
 const multOf = (c: SlotCall) => (c.win !== null && c.bet ? c.win / c.bet : null);
 
 /** One call per row, in the same five columns the bonus hunt uses. */
-function Rows({ calls, numbered, mine }: { calls: SlotCall[]; numbered: boolean; mine: (c: SlotCall) => boolean }) {
+function Rows({ calls, numbered, mine, faces }: { calls: SlotCall[]; numbered: boolean; mine: (c: SlotCall) => boolean; faces: Faces }) {
   return (
     <>
       <div className="bonus-head" aria-hidden>
@@ -54,7 +57,10 @@ function Rows({ calls, numbered, mine }: { calls: SlotCall[]; numbered: boolean;
                       </span>
                     )}
                   </span>
-                  <i>{[`Called by ${c.name}`, c.provider].filter(Boolean).join(', ')}</i>
+                  <i>
+                    Called by <Who name={c.name} src={faceOf(faces, c.name)} />
+                    {c.provider && `, ${c.provider}`}
+                  </i>
                 </span>
               </span>
               <span className="bonus-r bonus-bet">{c.bet === null ? '' : money(c.bet)}</span>
@@ -94,6 +100,9 @@ export default async function CallsPage() {
   const queue = playing ? [playing, ...waiting] : waiting;
   const mine = waiting.find(isMine) ?? null;
   const kick = SOCIALS.kick ? SOCIALS.kick.replace('https://', '') : 'Kick';
+  const shown = played.slice(0, 40);
+  // Kick profile pictures for everyone whose call is listed.
+  const faces = await facesFor([...queue, ...shown]);
 
   return (
     <div className="wrap page" data-skin="calls">
@@ -135,7 +144,7 @@ export default async function CallsPage() {
         state.open && <p className="page-note">The queue is empty. Yours could be first.</p>
       ) : (
         <div className="call-rows">
-          <Rows calls={queue} numbered mine={isMine} />
+          <Rows calls={queue} numbered mine={isMine} faces={faces} />
         </div>
       )}
 
@@ -145,7 +154,7 @@ export default async function CallsPage() {
             <h3>Played</h3>
             <span>Newest first</span>
           </div>
-          <Rows calls={played.slice(0, 40)} numbered={false} mine={isMine} />
+          <Rows calls={shown} numbered={false} mine={isMine} faces={faces} />
         </>
       )}
 

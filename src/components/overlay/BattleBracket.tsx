@@ -1,9 +1,11 @@
 import type { CSSProperties } from 'react';
 
 import { Art } from '@/components/art';
+import { Who } from '@/components/Avatar';
 import { championOf, currentMatch, formatMult, roundLabel, roundsIn } from '@/lib/bracket';
+import { faceOf, type Faces } from '@/lib/faces';
 import type { Battle, Match } from '@/lib/types';
-import { longName, u } from './frame';
+import { u } from './frame';
 import { SlotArt } from './SlotArt';
 
 /**
@@ -49,24 +51,41 @@ function wirePath(x1: number, y1: number, xm: number, y2: number, x2: number) {
   return `M${x1},${y1} H${xm - rad} Q${xm},${y1} ${xm},${y1 + s * rad} V${y2 - s * rad} Q${xm},${y2} ${xm + rad},${y2} H${x2}`;
 }
 
-function Row({ match, which, withSlot }: { match: Match; which: 1 | 2; withSlot: boolean }) {
+/**
+ * How far a name has to step down in size (the stylesheet's `data-long`) to fit
+ * on its row beside the slot picture, the player's face and the multiplier.
+ * Widths are the stylesheet's, in parts of the row's height; a letter of the
+ * display face is about 0.7 of its size wide and a figure 0.57.
+ */
+function fit(name: string, mult: string | null, g: Geometry, tight: boolean): 1 | 2 | undefined {
+  const letter = g.rowH * (tight ? 0.56 : 0.4);
+  // Padding, the slot picture and the gap after it; then the multiplier and its gap.
+  const room = g.colW - g.rowH * (0.35 + 0.74 + 0.16) - (mult ? g.rowH * 0.16 + mult.length * letter * 0.57 : 0);
+  const needs = (name.length * 0.7 + 1.6) * letter;
+  return needs <= room ? undefined : needs * 0.85 <= room ? 1 : 2;
+}
+
+function Row({ match, which, g, tight, faces }: { match: Match; which: 1 | 2; g: Geometry; tight: boolean; faces: Faces }) {
   const player = which === 1 ? match.player1 : match.player2;
   const mult = which === 1 ? match.mult1 : match.mult2;
   const state = !match.winner ? 'open' : match.winner === (which === 1 ? 'p1' : 'p2') ? 'won' : 'lost';
   const empty = !player.name.trim();
+  const figure = mult === null ? null : formatMult(mult);
   return (
     <div className="ovb-row" data-state={state} data-empty={empty || undefined}>
       {empty ? <span className="ov-art ov-art--blank" aria-hidden /> : <SlotArt name={player.slot || player.name} src={player.image} />}
       <span className="ovb-who">
-        <b data-long={empty ? undefined : longName(player.name)}>{empty ? 'To be decided' : player.name}</b>
-        {withSlot && !empty && player.slot && <i>{player.slot}</i>}
+        <b data-long={empty ? undefined : fit(player.name, figure, g, tight)}>
+          {empty ? 'To be decided' : <Who name={player.name} src={faceOf(faces, player.name)} eager />}
+        </b>
+        {!tight && !empty && player.slot && <i>{player.slot}</i>}
       </span>
-      {mult !== null && <span className="ovb-mult">{formatMult(mult)}</span>}
+      {figure !== null && <span className="ovb-mult">{figure}</span>}
     </div>
   );
 }
 
-export function BattleBracket({ battle, start }: { battle: Battle; start: number }) {
+export function BattleBracket({ battle, start, faces }: { battle: Battle; start: number; faces: Faces }) {
   const rounds = roundsIn(battle.matches);
   const cols = rounds - start;
   const first = 2 ** (cols - 1);
@@ -103,7 +122,10 @@ export function BattleBracket({ battle, start }: { battle: Battle; start: number
         </b>
         {champion ? (
           <span key="champion" className="ovb-crown ov-pop">
-            Champion <b>{champion.name}</b>
+            Champion{' '}
+            <b>
+              <Who name={champion.name} src={faceOf(faces, champion.name)} eager />
+            </b>
           </span>
         ) : (
           battle.prize && <span className="ov-chip">Prize: {battle.prize}</span>
@@ -128,8 +150,8 @@ export function BattleBracket({ battle, start }: { battle: Battle; start: number
             data-live={m.id === live || undefined}
             style={{ top: u(top(m.round - start, m.position)), left: u(left(m.round - start)), width: u(g.colW), height: u(cardH) }}
           >
-            <Row match={m} which={1} withSlot={first < 8} />
-            <Row match={m} which={2} withSlot={first < 8} />
+            <Row match={m} which={1} g={g} tight={first >= 8} faces={faces} />
+            <Row match={m} which={2} g={g} tight={first >= 8} faces={faces} />
           </div>
         ))}
       </div>

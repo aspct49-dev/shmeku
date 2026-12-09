@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 
-import { Avatar } from '@/components/AccountButton';
+import { Avatar, Who } from '@/components/Avatar';
 import { Art } from '@/components/art';
 import { SlotThumb } from '@/components/SlotPicker';
 import { formatMult } from '@/lib/bracket';
+import { faceOf, type Faces } from '@/lib/faces';
 import { formatCount, formatMoney } from '@/lib/format';
 import { hallOfFame, type Hit } from '@/lib/records';
 import { SITE, SOCIALS } from '@/lib/site';
@@ -13,6 +14,7 @@ import type { SlotCalls } from '@/lib/types';
 import { publicBattles } from '@/server/battles';
 import { allBingos } from '@/server/bingo';
 import { allCalls } from '@/server/calls';
+import { facesFor, peopleIn } from '@/server/faces';
 import { allHunts } from '@/server/hunts';
 
 import '../features.css';
@@ -46,6 +48,17 @@ const SOURCE: Record<Hit['source'], string> = { hunt: 'Bonus Hunt', battle: 'Slo
 
 /** Who and where, in one line: "ViewerTwo, Viewer cup, final". */
 const whoWhere = (h: Hit) => [h.player, h.where].filter(Boolean).join(', ');
+
+/** The same line on the page, with the viewer's Kick picture in front of their name. */
+function WhoWhere({ hit: h, faces }: { hit: Hit; faces: Faces }) {
+  return (
+    <>
+      {h.player && <Who name={h.player} src={faceOf(faces, h.player)} />}
+      {h.player && h.where ? ', ' : ''}
+      {h.where}
+    </>
+  );
+}
 
 /* ------------------------------------------------------------------ pieces */
 
@@ -110,6 +123,12 @@ export default async function HallOfFamePage() {
 
   const wall = hall.slots.slice(0, 9);
 
+  // Kick profile pictures for the viewers named on this page.
+  const faces = await facesFor(
+    [crown?.player, ...shelf.map((h) => h.player), ...payouts.map((h) => h.player), ...[...podium, ...contenders, ...guessers, ...card].map((x) => x.name)],
+    peopleIn({ hunts, battles, bingos, calls: calls.calls }),
+  );
+
   return (
     <div className="wrap page hof">
       <header className="page-head">
@@ -156,7 +175,9 @@ export default async function HallOfFamePage() {
             <SlotThumb name={crown.slot || '?'} src={crown.image} />
             <p>
               <b>{crown.slot || 'Slot not noted'}</b>
-              <span>{whoWhere(crown)}</span>
+              <span>
+                <WhoWhere hit={crown} faces={faces} />
+              </span>
             </p>
           </div>
           <p className="hof-crown-facts">
@@ -205,7 +226,9 @@ export default async function HallOfFamePage() {
                     <SlotThumb name={h.slot || '?'} src={h.image} className="hof-shelf-art" />
                     <b className="hof-shelf-mult">{formatMult(h.mult)}</b>
                     <span className="hof-shelf-slot">{h.slot || 'Slot not noted'}</span>
-                    <span className="hof-shelf-where">{whoWhere(h)}</span>
+                    <span className="hof-shelf-where">
+                      <WhoWhere hit={h} faces={faces} />
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -241,7 +264,9 @@ export default async function HallOfFamePage() {
                     <SlotThumb name={h.slot || '?'} src={h.image} />
                     <span className="hof-bar-text">
                       <b>{h.slot || 'Slot not noted'}</b>
-                      <i>{whoWhere(h)}</i>
+                      <i>
+                        <WhoWhere hit={h} faces={faces} />
+                      </i>
                     </span>
                     <span className="hof-bar-figure">
                       <b>{money(h.payout ?? 0)}</b>
@@ -266,7 +291,7 @@ export default async function HallOfFamePage() {
               <ol className="hof-podium">
                 {podium.map((f, i) => (
                   <li key={f.name} data-place={i + 1}>
-                    <Avatar name={f.name} src={null} className="hof-podium-face" />
+                    <Avatar name={f.name} src={faceOf(faces, f.name)} className="hof-podium-face" />
                     <b>{f.name}</b>
                     <span className="hof-podium-count">{f.titles > 0 ? plural(f.titles, 'title') : plural(f.wins, 'win')}</span>
                     <i>
@@ -283,7 +308,7 @@ export default async function HallOfFamePage() {
                 <ol className="hof-also" start={4}>
                   {contenders.map((f) => (
                     <li key={f.name}>
-                      <Avatar name={f.name} src={null} />
+                      <Avatar name={f.name} src={faceOf(faces, f.name)} />
                       <b>{f.name}</b>
                       <span>{f.titles > 0 ? plural(f.titles, 'title') : plural(f.wins, 'win')}</span>
                     </li>
@@ -344,7 +369,7 @@ export default async function HallOfFamePage() {
             <ol className="hof-marks">
               {guessers.map((g) => (
                 <li key={g.name}>
-                  <Avatar name={g.name} src={null} />
+                  <Avatar name={g.name} src={faceOf(faces, g.name)} />
                   <span className="hof-mark-who">
                     <b>{g.name}</b>
                     <i>
@@ -371,7 +396,7 @@ export default async function HallOfFamePage() {
           <ol className="hof-card">
             {card.map((b) => (
               <li key={b.name} data-line={b.lines > 0 || undefined}>
-                <Avatar name={b.name} src={null} />
+                <Avatar name={b.name} src={faceOf(faces, b.name)} />
                 <b>{b.name}</b>
                 <span className="hof-card-lines">{b.lines > 0 ? plural(b.lines, 'line') : 'No line yet'}</span>
                 <span className="hof-card-stamps" role="img" aria-label={plural(b.squares, 'paid square')}>

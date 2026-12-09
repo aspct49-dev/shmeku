@@ -199,7 +199,7 @@ onChat('battle-join', async (msg) => {
   if (!open) return;
   const slots = await slotIndex();
   const typed = cmd.rest.slice(0, 60);
-  const who = { userId: `kick-${msg.kickId}`, name: msg.username.slice(0, 40), avatar: null };
+  const who = { userId: `kick-${msg.kickId}`, name: msg.username.slice(0, 40), avatar: msg.avatar ?? null };
   try {
     await change(open.id, (b) => enter(b, who, fighter(who.name, matchSlot(slots, typed)?.name ?? typed, slots)));
   } catch (err) {

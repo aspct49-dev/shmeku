@@ -6,20 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 
 import { formatCount } from '@/lib/format';
 import { Art } from './art';
+import { Avatar } from './Avatar';
 import { api, loginUrl, useMe } from './client';
 import { KickIcon } from './icons';
-
-/** A Kick profile picture, or the first letter of the name on a coin. */
-export function Avatar({ name, src, className = '' }: { name: string; src: string | null; className?: string }) {
-  return src ? (
-    // eslint-disable-next-line @next/next/no-img-element -- Kick's own CDN, already small
-    <img className={`avatar ${className}`} src={src} alt="" width={34} height={34} loading="lazy" referrerPolicy="no-referrer" />
-  ) : (
-    <span className={`avatar avatar--letter ${className}`} aria-hidden>
-      {name.charAt(0).toUpperCase()}
-    </span>
-  );
-}
 
 /**
  * The header's account corner: "Log in" with Kick, or your Kick picture and how

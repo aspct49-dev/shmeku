@@ -6,6 +6,7 @@ import { cookies as requestCookies } from 'next/headers';
 import { SITE } from '@/lib/site';
 import type { KickProfile, Me, Mod, Player, Session } from '@/lib/types';
 import { balanceOf } from './berries';
+import { noteFace } from './faces';
 import { cookie, InputError, json, needPost, nowSeconds, parseCookies, redirect, seal, signedIn, text, unseal, type Handler } from './http';
 import { read, storeKind, update } from './store';
 
@@ -113,6 +114,8 @@ async function remember(session: Session) {
     },
     [],
   );
+  // Their picture goes beside their name wherever the site shows it. Not worth failing a login over.
+  await noteFace(session.kick.username, session.kick.avatar).catch((err) => console.error('[auth] Could not keep the profile picture:', err));
 }
 
 /* --------------------------------------------------------------- handlers */

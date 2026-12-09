@@ -1,15 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { Who } from '@/components/Avatar';
 import { Bracket } from '@/components/Bracket';
 import { SlotThumb } from '@/components/SlotPicker';
 import { BattleEntry, LiveRefresh } from '@/components/StreamActions';
 import { PageScene } from '@/components/PageScene';
 import { championOf, currentMatch, roundLabel, roundsIn } from '@/lib/bracket';
+import { faceOf, type Faces } from '@/lib/faces';
 import { SITE, SOCIALS } from '@/lib/site';
 import type { Battle } from '@/lib/types';
 import { getSession } from '@/server/auth';
 import { publicBattles } from '@/server/battles';
+import { facesFor, peopleIn } from '@/server/faces';
 
 import '../features.css';
 import '../stream.css';
@@ -24,11 +27,16 @@ export const metadata: Metadata = {
 const STATUS_WORDS = { draft: 'Draft', open: 'Entries open', live: 'Live', complete: 'Complete' } as const;
 
 /** A battle whose bracket is up: what it pays, who is up next, the bracket. */
-function BracketView({ battle }: { battle: Battle }) {
+function BracketView({ battle, faces }: { battle: Battle; faces: Faces }) {
   const rounds = roundsIn(battle.matches);
   const champion = championOf(battle.matches);
   const next = currentMatch(battle.matches, battle.upNext);
-  const pairing = next && next.player1.name && next.player2.name ? `${next.player1.name} vs ${next.player2.name}` : null;
+  const pairing =
+    next && next.player1.name && next.player2.name ? (
+      <>
+        <Who name={next.player1.name} src={faceOf(faces, next.player1.name)} /> vs <Who name={next.player2.name} src={faceOf(faces, next.player2.name)} />
+      </>
+    ) : null;
 
   return (
     <>
@@ -44,7 +52,9 @@ function BracketView({ battle }: { battle: Battle }) {
         {champion ? (
           <div data-tone="gold">
             <dt>Champion</dt>
-            <dd>{champion.name}</dd>
+            <dd>
+              <Who name={champion.name} src={faceOf(faces, champion.name)} />
+            </dd>
           </div>
         ) : (
           <div>
@@ -55,14 +65,14 @@ function BracketView({ battle }: { battle: Battle }) {
       </dl>
 
       <section className="board" aria-label="Bracket">
-        <Bracket matches={battle.matches} upNext={battle.upNext} />
+        <Bracket matches={battle.matches} upNext={battle.upNext} faces={faces} />
       </section>
     </>
   );
 }
 
 /** A battle taking entries: enter with a slot, and see who is in. */
-function EntryView({ battle, mine, signedIn }: { battle: Battle; mine: string | null; signedIn: boolean }) {
+function EntryView({ battle, mine, signedIn, faces }: { battle: Battle; mine: string | null; signedIn: boolean; faces: Faces }) {
   return (
     <>
       <dl className="facts">
@@ -86,10 +96,12 @@ function EntryView({ battle, mine, signedIn }: { battle: Battle; mine: string | 
           <ul className="entrants">
             {battle.entrants.map((e) => (
               <li key={e.name}>
-                {/* The slot they entered with, not a face: most entries come from chat and have none. */}
+                {/* The slot they entered with, and their Kick picture beside their name. */}
                 <SlotThumb name={e.slot} src={e.image} />
                 <span>
-                  <b>{e.name}</b>
+                  <b>
+                    <Who name={e.name} src={faceOf(faces, e.name)} />
+                  </b>
                   <i>{e.slot}</i>
                 </span>
               </li>
@@ -111,6 +123,8 @@ export default async function BattlesPage({ searchParams }: { searchParams: Prom
   const mine = battle && session ? (battle.entrants.find((e) => e.userId === session.id || e.name.toLowerCase() === myName)?.slot ?? null) : null;
 
   const others = battles.filter((x) => x.id !== battle?.id).slice(0, 8);
+  // Kick profile pictures for the entrants and everyone in the bracket.
+  const faces = battle ? await facesFor([...battle.entrants, ...battle.matches.flatMap((m) => [m.player1.name, m.player2.name])], peopleIn({ battles })) : {};
 
   return (
     <div className="wrap page" data-skin="battle">
@@ -153,7 +167,7 @@ export default async function BattlesPage({ searchParams }: { searchParams: Prom
             </span>
           </div>
 
-          {battle.status === 'open' ? <EntryView battle={battle} mine={mine} signedIn={Boolean(session)} /> : <BracketView battle={battle} />}
+          {battle.status === 'open' ? <EntryView battle={battle} mine={mine} signedIn={Boolean(session)} faces={faces} /> : <BracketView battle={battle} faces={faces} />}
         </>
       )}
 

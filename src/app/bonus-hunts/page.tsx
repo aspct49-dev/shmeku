@@ -1,17 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { Avatar } from '@/components/AccountButton';
+import { Avatar, Who } from '@/components/Avatar';
 import { Art } from '@/components/art';
 import { SlotThumb } from '@/components/SlotPicker';
 import { HuntGuess, LiveRefresh } from '@/components/StreamActions';
 import { PageScene } from '@/components/PageScene';
 import { formatMult } from '@/lib/bracket';
+import { faceOf, type Faces } from '@/lib/faces';
 import { formatCount, formatMoney } from '@/lib/format';
 import { bonusMultiplier, huntStats, sortedGuesses } from '@/lib/hunt';
 import { SITE, SOCIALS } from '@/lib/site';
 import type { Guess, Hunt } from '@/lib/types';
 import { getSession } from '@/server/auth';
+import { facesFor } from '@/server/faces';
 import { allHunts } from '@/server/hunts';
 
 import '../features.css';
@@ -37,7 +39,7 @@ function Fact({ label, value, tone }: { label: string; value: string; tone?: 'go
 }
 
 /** Guess the final balance: the pitch and the form on one side, the board on the other. */
-function Guessing({ hunt, sessionId, sessionName }: { hunt: Hunt; sessionId: string | null; sessionName: string | null }) {
+function Guessing({ hunt, sessionId, sessionName, faces }: { hunt: Hunt; sessionId: string | null; sessionName: string | null; faces: Faces }) {
   // A guess made with !guess in chat carries the same Kick name.
   const isMine = (g: Guess) => sessionId !== null && (g.userId === sessionId || g.name.toLowerCase() === sessionName);
   const mine = hunt.guesses.find(isMine)?.amount ?? null;
@@ -76,7 +78,7 @@ function Guessing({ hunt, sessionId, sessionName }: { hunt: Hunt; sessionId: str
             {sortedGuesses(hunt.guesses).map((g) => (
               <li key={g.userId} data-mine={isMine(g) || undefined}>
                 <span className="ledger-main">
-                  <Avatar name={g.name} src={g.avatar} />
+                  <Avatar name={g.name} src={faceOf(faces, g.name)} />
                   <b>{g.name}</b>
                 </span>
                 <span className="ledger-side">{money(g.amount)}</span>
@@ -89,7 +91,7 @@ function Guessing({ hunt, sessionId, sessionName }: { hunt: Hunt; sessionId: str
   );
 }
 
-function HuntView({ hunt, sessionId, sessionName }: { hunt: Hunt; sessionId: string | null; sessionName: string | null }) {
+function HuntView({ hunt, sessionId, sessionName, faces }: { hunt: Hunt; sessionId: string | null; sessionName: string | null; faces: Faces }) {
   const s = huntStats(hunt);
   const current = s.current >= 0 ? hunt.bonuses[s.current] : null;
   const up = s.profit >= 0;
@@ -138,7 +140,11 @@ function HuntView({ hunt, sessionId, sessionName }: { hunt: Hunt; sessionId: str
           {hunt.winner && (
             <>
               {' '}
-              Closest guess: <b>{hunt.winner.name}</b> with {money(hunt.winner.amount)}
+              Closest guess:{' '}
+              <b>
+                <Who name={hunt.winner.name} src={faceOf(faces, hunt.winner.name)} />
+              </b>{' '}
+              with {money(hunt.winner.amount)}
               {hunt.winner.paid > 0 && (
                 <>
                   , for <Art name="coin" className="berry" />
@@ -151,7 +157,7 @@ function HuntView({ hunt, sessionId, sessionName }: { hunt: Hunt; sessionId: str
         </p>
       )}
 
-      {hunt.guessing && hunt.status !== 'finished' && <Guessing hunt={hunt} sessionId={sessionId} sessionName={sessionName} />}
+      {hunt.guessing && hunt.status !== 'finished' && <Guessing hunt={hunt} sessionId={sessionId} sessionName={sessionName} faces={faces} />}
 
       <div className="list-head">
         <h3>Bonuses</h3>
@@ -226,6 +232,8 @@ export default async function BonusHuntsPage({ searchParams }: { searchParams: P
   const hunt = hunts.find((x) => x.id === picked) ?? current;
 
   const others = hunts.filter((x) => x.id !== hunt?.id).slice(0, 8);
+  // Kick profile pictures for the guessers and the winner.
+  const faces = hunt ? await facesFor([...hunt.guesses, hunt.winner]) : {};
 
   return (
     <div className="wrap page" data-skin="hunt">
@@ -259,7 +267,7 @@ export default async function BonusHuntsPage({ searchParams }: { searchParams: P
         </p>
       ) : (
         <>
-          <HuntView hunt={hunt} sessionId={session?.id ?? null} sessionName={session?.kick.username.toLowerCase() ?? null} />
+          <HuntView hunt={hunt} sessionId={session?.id ?? null} sessionName={session?.kick.username.toLowerCase() ?? null} faces={faces} />
         </>
       )}
 

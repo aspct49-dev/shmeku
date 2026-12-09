@@ -115,7 +115,7 @@ onChat('hunt-guess', async (msg) => {
   const typed = cmd.args[0].replace(/[$,]/g, '');
   if (!/^\d{1,9}(\.\d{1,2})?$/.test(typed)) return;
   try {
-    await placeGuess(null, { userId: `kick-${msg.kickId}`, name: msg.username.slice(0, 40), avatar: null }, amount(typed, 'Your guess'));
+    await placeGuess(null, { userId: `kick-${msg.kickId}`, name: msg.username.slice(0, 40), avatar: msg.avatar ?? null }, amount(typed, 'Your guess'));
   } catch (err) {
     if (!(err instanceof InputError)) throw err;
   }

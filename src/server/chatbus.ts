@@ -27,6 +27,8 @@ export type ChatMessage = {
   at: number;
   /** Badge types: 'broadcaster', 'moderator', 'vip', 'subscriber', … */
   badges: string[];
+  /** The sender's Kick profile picture (https), when the source says it: the webhook does, the socket does not. */
+  avatar?: string | null;
 };
 
 type ChatHandler = (msg: ChatMessage) => void | Promise<void>;

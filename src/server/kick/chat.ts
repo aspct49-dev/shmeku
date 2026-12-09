@@ -565,11 +565,12 @@ export async function handleWebhook(req: Request): Promise<Response> {
       content?: string;
       created_at?: string;
       broadcaster?: { user_id?: number | string };
-      sender?: { user_id?: number | string; username?: string; is_anonymous?: boolean; identity?: { badges?: { type?: string }[] } };
+      sender?: { user_id?: number | string; username?: string; is_anonymous?: boolean; profile_picture?: string; identity?: { badges?: { type?: string }[] } };
     };
     const channel = await channelInfo();
     const ours = !channel?.broadcasterId || String(e.broadcaster?.user_id ?? '') === channel.broadcasterId;
     if (ours && e.sender?.user_id && e.sender.username && !e.sender.is_anonymous && typeof e.content === 'string') {
+      const picture = e.sender.profile_picture;
       emitChat({
         id: e.message_id ? String(e.message_id) : id,
         kickId: String(e.sender.user_id),
@@ -577,6 +578,7 @@ export async function handleWebhook(req: Request): Promise<Response> {
         text: e.content,
         at: Date.parse(e.created_at ?? '') || sentAt,
         badges: (e.sender.identity?.badges ?? []).map((b) => String(b.type ?? '')).filter(Boolean),
+        avatar: typeof picture === 'string' && picture.startsWith('https://') && picture.length <= 400 ? picture : null,
       });
     }
   } catch {

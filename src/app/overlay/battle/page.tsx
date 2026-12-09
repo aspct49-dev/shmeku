@@ -2,13 +2,16 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import { Art } from '@/components/art';
+import { Who } from '@/components/Avatar';
 import { BattleBracket, bracketStart } from '@/components/overlay/BattleBracket';
 import { BATTLE_VIEW, HOLD, readNumber, sizeOf, stillFresh, wordIn, type Query } from '@/components/overlay/catalog';
 import { Chip, Frame, Head, SayInChat, longName, u } from '@/components/overlay/frame';
 import { SlotArt } from '@/components/overlay/SlotArt';
 import { championOf, currentMatch, formatMult, roundLabel, roundsIn } from '@/lib/bracket';
+import { faceOf } from '@/lib/faces';
 import type { Battle, Fighter, Match } from '@/lib/types';
 import { publicBattles } from '@/server/battles';
+import { facesFor } from '@/server/faces';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,14 +27,17 @@ function justDecided(battle: Battle): Match | null {
   return battle.matches.find((m) => m.id === last.matchId && m.winner) ?? null;
 }
 
-type SideProps = { fighter: Fighter; mult: number | null; lead: boolean; right?: boolean; result?: 'won' | 'lost' };
+type SideProps = { fighter: Fighter; face: string | null; mult: number | null; lead: boolean; right?: boolean; result?: 'won' | 'lost' };
 
-function Side({ fighter, mult, lead, right, result }: SideProps) {
+/** One player of the match: the picture of the slot they play, and their Kick picture beside their name. */
+function Side({ fighter, face, mult, lead, right, result }: SideProps) {
   return (
     <div className="ov-side" data-right={right || undefined} data-lead={lead || undefined} data-lost={result === 'lost' || undefined}>
       <SlotArt name={fighter.slot || fighter.name} src={fighter.image} />
       <div className="ov-side-text">
-        <b data-long={longName(fighter.name)}>{fighter.name}</b>
+        <b data-long={longName(fighter.name)}>
+          <Who name={fighter.name} src={face} eager />
+        </b>
         <span>{fighter.slot || 'Slot to be picked'}</span>
       </div>
       {/* Keyed on the figure, so a multiplier pops once when it is entered. */}
@@ -103,13 +109,18 @@ export default async function BattleOverlay({ searchParams }: { searchParams: Pr
   const rounds = roundsIn(battle.matches);
   const champion = championOf(battle.matches);
   const match = justDecided(battle) ?? currentMatch(battle.matches, battle.upNext);
+  // The players' Kick profile pictures: the whole bracket's for the wide view, else the ones on the card.
+  const faces = await facesFor(
+    wide ? battle.matches.flatMap((m) => [m.player1.name, m.player2.name]) : [champion?.name, match?.player1.name, match?.player2.name],
+    battle.entrants,
+  );
 
   if (wide && (champion || match)) {
     const start = bracketStart(battle.matches);
     if (start !== null)
       return (
         <Frame name="bracket" size={size} center>
-          <BattleBracket battle={battle} start={start} />
+          <BattleBracket battle={battle} start={start} faces={faces} />
         </Frame>
       );
   }
@@ -122,8 +133,18 @@ export default async function BattleOverlay({ searchParams }: { searchParams: Pr
           <Art name="chest-open" className="ov-champ-pic" eager />
           <div className="ov-card-text">
             <span className="ov-label">Champion</span>
-            <b className="ov-champ-name" data-long={longName(champion.name)}>{champion.name}</b>
-            <span className="ov-sub">{champion.slot ? `Won it on ${champion.slot}` : `Winner of ${battle.name}`}</span>
+            <b className="ov-champ-name" data-long={longName(champion.name)}>
+              <Who name={champion.name} src={faceOf(faces, champion.name)} eager />
+            </b>
+            <span className="ov-sub">
+              {champion.slot ? (
+                <>
+                  Won it on <SlotArt name={champion.slot} src={champion.image} className="ov-art--inline" /> {champion.slot}
+                </>
+              ) : (
+                `Winner of ${battle.name}`
+              )}
+            </span>
           </div>
         </section>
       </>,
@@ -143,11 +164,11 @@ export default async function BattleOverlay({ searchParams }: { searchParams: Pr
         <Chip tone="live">{roundLabel(match.round, rounds)}</Chip>
       </Head>
       <section key={match.id} className="ov-versus ov-in">
-        <Side fighter={match.player1} mult={match.mult1} lead={lead === 1} result={result('p1')} />
+        <Side fighter={match.player1} face={faceOf(faces, match.player1.name)} mult={match.mult1} lead={lead === 1} result={result('p1')} />
         <span className="ov-vs" aria-hidden>
           vs
         </span>
-        <Side fighter={match.player2} mult={match.mult2} lead={lead === 2} result={result('p2')} right />
+        <Side fighter={match.player2} face={faceOf(faces, match.player2.name)} mult={match.mult2} lead={lead === 2} result={result('p2')} right />
       </section>
     </>,
   );
