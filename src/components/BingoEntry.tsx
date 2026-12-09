@@ -54,8 +54,8 @@ export function BingoEntryForm({ bingoId, mine, holding, signedIn }: { bingoId: 
       }}
     >
       <label className="field field--slot">
-        <span>{mine ? `You are waiting with ${mine}. Change your slot:` : 'The Roobet slot you want played'}</span>
-        <SlotPicker value={slot} onChange={setSlot} placeholder="Search Roobet's slots" ariaLabel="The slot you want played" required />
+        <span>{mine ? `You are waiting with ${mine}. Change your slot:` : 'The slot you want played'}</span>
+        <SlotPicker value={slot} onChange={setSlot} placeholder="Search slots" ariaLabel="The slot you want played" required />
       </label>
       <button className="btn btn-small btn-primary" type="submit" disabled={busy}>
         {mine ? 'Change slot' : 'Enter the bingo'}

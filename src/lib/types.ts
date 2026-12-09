@@ -114,7 +114,7 @@ export type Bonus = {
   id: string;
   game: string;
   provider: string;
-  /** The slot's picture from the Roobet catalogue; null for a title typed by hand. */
+  /** The slot's picture from the slot catalogue; null for a title typed by hand. */
   image: string | null;
   /** A short label such as "Super Bonus"; empty for none. */
   badge: string;
@@ -141,11 +141,13 @@ export type Hunt = {
   winner: { userId: string; name: string; amount: number; paid: number } | null;
   createdAt: number;
   finishedAt: number | null;
+  /** The id of the bonus a roll chose to be opened next. Null or missing: they are opened in order. */
+  upNext?: string | null;
 };
 
 /* ---------------------------------------------------------------- battles */
 
-/** A bracket player and the slot they play; provider and image come from the Roobet catalogue. */
+/** A bracket player and the slot they play; provider and image come from the slot catalogue. */
 export type Fighter = { name: string; slot: string; provider?: string; image?: string };
 
 export type Match = {
@@ -184,6 +186,10 @@ export type Battle = {
   matches: Match[];
   createdAt: number;
   completedAt: number | null;
+  /** The id of the match a roll chose to be played next. Null or missing: the bracket is played in order. */
+  upNext?: string | null;
+  /** The match decided last and when, in milliseconds: the stream widget shows its result for a moment before moving on. */
+  decided?: { matchId: string; at: number } | null;
 };
 
 /* ------------------------------------------------------------- slot calls */
@@ -200,7 +206,7 @@ export type SlotCall = {
   slot: string;
   provider: string;
   image: string | null;
-  /** False when the title is not in the Roobet catalogue and was kept as typed. */
+  /** False when the title is not in the slot catalogue and was kept as typed. */
   matched: boolean;
   at: number;
   status: CallStatus;

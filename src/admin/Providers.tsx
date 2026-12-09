@@ -400,6 +400,11 @@ function Round({ battle, round, newest, current, bet, setBet, busy, send }: Roun
               <input inputMode="decimal" value={bet} onChange={(e) => setBet(digits(e.target.value))} placeholder="2" aria-label="Bet for the next bonus, in dollars" />
             </label>
           )}
+          {current && !locked && roundSize(round) - roundPlayed(round) > 1 && (
+            <button type="button" className="adm-btn adm-btn--go" disabled={busy} title="Chance picks whose bonus you play next" onClick={() => send('roll', { round: round.id })}>
+              {round.upNext && up?.team === round.upNext.team && up.member === round.upNext.member ? 'Roll again' : 'Roll random'}
+            </button>
+          )}
           {!over && newest && roundPlayed(round) === 0 && (
             <button
               type="button"
@@ -561,7 +566,7 @@ function AddEntry({ busy, send }: { busy: boolean; send: Send }) {
       </Field>
       <div className="adm-field">
         <span>Slot (its provider sets the crew)</span>
-        <SlotPicker value={slot} onChange={setSlot} placeholder="Search Roobet's slots" ariaLabel="The slot to enter with" required />
+        <SlotPicker value={slot} onChange={setSlot} placeholder="Search slots" ariaLabel="The slot to enter with" required />
       </div>
       <div className="adm-form-actions">
         <button type="submit" className="adm-btn" disabled={busy}>

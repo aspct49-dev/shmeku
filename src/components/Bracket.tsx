@@ -78,7 +78,7 @@ function Wires({ matches, rounds, g, width, height, crowned }: { matches: Match[
 }
 
 /** A multiplier field that keeps what is typed ("1.") and follows changes from outside (an undo). */
-function MultInput({ value, label, onChange }: { value: number | null; label: string; onChange: (v: number | null) => void }) {
+function MultInput({ value, label, onChange, onEnter }: { value: number | null; label: string; onChange: (v: number | null) => void; onEnter: () => void }) {
   const [text, setText] = useState(value === null ? '' : String(value));
   useEffect(() => {
     setText((t) => {
@@ -99,6 +99,9 @@ function MultInput({ value, label, onChange }: { value: number | null; label: st
           setText(t);
           const n = Number(t.replace(/,/g, ''));
           onChange(t.trim() === '' || !Number.isFinite(n) ? null : n);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') onEnter();
         }}
       />
       <span aria-hidden>x</span>
@@ -169,7 +172,13 @@ function Row({ match, which, g, handlers }: { match: Match; which: 1 | 2; g: Geo
         )}
       </span>
       {open && !empty ? (
-        <MultInput value={mult} label={`${player.name}'s multiplier`} onChange={(v) => handlers?.onMult(match.id, which, v)} />
+        <MultInput
+          value={mult}
+          label={`${player.name}'s multiplier`}
+          onChange={(v) => handlers?.onMult(match.id, which, v)}
+          // Enter on the second multiplier ends the match there and then.
+          onEnter={() => handlers?.onDecide(match.id)}
+        />
       ) : (
         <span className="br-mult">{mult === null ? '' : formatMult(mult)}</span>
       )}
@@ -197,8 +206,8 @@ function Card({ match, g, live, handlers }: { match: Match; g: Geometry; live: b
               {winnerOf(match)?.name} won. Undo
             </button>
           ) : ready && matchScored(match) ? (
-            <button type="button" className="br-foot-btn" onClick={() => handlers.onDecide(match.id)}>
-              Decide the winner
+            <button type="button" className="br-foot-btn" title="It is decided by itself a few seconds after the last multiplier is typed" onClick={() => handlers.onDecide(match.id)}>
+              Decide now
             </button>
           ) : (
             <span className="br-foot-note">{!ready ? (match.round === 0 ? 'Enter both players' : 'Waiting for players') : 'Enter both multipliers'}</span>
@@ -209,13 +218,16 @@ function Card({ match, g, live, handlers }: { match: Match; g: Geometry; live: b
   );
 }
 
-/** A knockout bracket with wires. Pass `handlers` and it becomes the admin's editor. */
-export function Bracket({ matches, handlers }: { matches: Match[]; handlers?: BracketHandlers }) {
+/**
+ * A knockout bracket with wires. Pass `handlers` and it becomes the admin's
+ * editor. `upNext` is the match a roll chose to be played next, if any.
+ */
+export function Bracket({ matches, handlers, upNext }: { matches: Match[]; handlers?: BracketHandlers; upNext?: string | null }) {
   const rounds = roundsIn(matches);
   if (!rounds) return null;
   const g = handlers ? EDIT : viewGeometry(rounds);
   const champion = championOf(matches);
-  const live = currentMatch(matches)?.id ?? null;
+  const live = currentMatch(matches, upNext)?.id ?? null;
   const first = 2 ** (rounds - 1);
   const width = colX(g, rounds) + g.colW;
   const height = g.labelH + first * cardH(g) + (first - 1) * g.baseGap;

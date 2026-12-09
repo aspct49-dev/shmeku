@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { Avatar } from '@/components/AccountButton';
 import { Bracket } from '@/components/Bracket';
+import { SlotThumb } from '@/components/SlotPicker';
 import { BattleEntry, LiveRefresh } from '@/components/StreamActions';
 import { PageScene } from '@/components/PageScene';
 import { championOf, currentMatch, roundLabel, roundsIn } from '@/lib/bracket';
@@ -27,7 +27,7 @@ const STATUS_WORDS = { draft: 'Draft', open: 'Entries open', live: 'Live', compl
 function BracketView({ battle }: { battle: Battle }) {
   const rounds = roundsIn(battle.matches);
   const champion = championOf(battle.matches);
-  const next = currentMatch(battle.matches);
+  const next = currentMatch(battle.matches, battle.upNext);
   const pairing = next && next.player1.name && next.player2.name ? `${next.player1.name} vs ${next.player2.name}` : null;
 
   return (
@@ -55,7 +55,7 @@ function BracketView({ battle }: { battle: Battle }) {
       </dl>
 
       <section className="board" aria-label="Bracket">
-        <Bracket matches={battle.matches} />
+        <Bracket matches={battle.matches} upNext={battle.upNext} />
       </section>
     </>
   );
@@ -86,7 +86,8 @@ function EntryView({ battle, mine, signedIn }: { battle: Battle; mine: string | 
           <ul className="entrants">
             {battle.entrants.map((e) => (
               <li key={e.name}>
-                <Avatar name={e.name} src={e.avatar} />
+                {/* The slot they entered with, not a face: most entries come from chat and have none. */}
+                <SlotThumb name={e.slot} src={e.image} />
                 <span>
                   <b>{e.name}</b>
                   <i>{e.slot}</i>

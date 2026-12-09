@@ -3,10 +3,10 @@ import 'server-only';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { slotKey, type Slot } from '@/lib/slots';
+import { closeness, slotKey, type Slot } from '@/lib/slots';
 
 /**
- * The server's own copy of the Roobet slot catalogue (public/slots.json), by
+ * The server's own copy of the slot catalogue (public/slots.json), by
  * title. Everything that stores a slot looks its name up here and takes the
  * provider and picture from this file, never from the request: a browser can
  * name a slot, but it cannot make the site show a picture of its choosing.
@@ -49,7 +49,9 @@ export const slotIn = (index: SlotIndex, name: string): SlotArt | null => (name 
  * The slot someone meant when they typed it in chat, where nobody has a list
  * to pick from: the exact title, else the shortest title that starts with what
  * was typed, else the shortest that contains it, else the shortest that has
- * every typed word. Fewer than three characters only ever match exactly.
+ * every typed word, else the one the fewest letters away from a misspelling
+ * ("sweet bonnanza", "gatse of olympus"). Fewer than three characters only
+ * ever match exactly, and a spelling too far from every title matches nothing.
  */
 export function matchSlot(index: SlotIndex, typed: string): SlotArt | null {
   const q = slotKey(typed);
@@ -62,12 +64,24 @@ export function matchSlot(index: SlotIndex, typed: string): SlotArt | null {
   let best: SlotArt | null = null;
   let bestRank = [3, 0];
   for (const [key, slot] of index) {
-    const tier = key.startsWith(q) ? 0 : key.includes(q) ? 1 : words.length > 1 && words.every((w) => key.includes(w)) ? 2 : 3;
+    // A typed word counts when a word of the title starts with it: "ded" is not in "reloaded".
+    const tier = key.startsWith(q) ? 0 : key.includes(q) ? 1 : words.length > 1 && words.every((w) => ` ${key}`.includes(` ${w}`)) ? 2 : 3;
     if (tier === 3) continue;
     if (tier < bestRank[0] || (tier === bestRank[0] && key.length < bestRank[1])) {
       best = slot;
       bestRank = [tier, key.length];
     }
+  }
+  if (best) return best;
+
+  // Nothing holds what was typed, so it is probably misspelt: the title the fewest letters away.
+  let far = Infinity;
+  for (const [key, slot] of index) {
+    const d = closeness(q, key);
+    if (d === null || d > far || (d === far && key.length >= bestRank[1])) continue;
+    best = slot;
+    far = d;
+    bestRank = [3, key.length];
   }
   return best;
 }

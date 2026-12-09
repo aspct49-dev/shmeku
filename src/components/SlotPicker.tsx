@@ -3,15 +3,16 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 
-import { loadSlots, searchSlots, type Slot } from '@/lib/slots';
+import { closestSlots, loadSlots, searchSlots, type Slot } from '@/lib/slots';
 
 /**
- * Picking a Roobet slot, with its artwork.
+ * Picking a slot from the catalogue, with its artwork.
  *
- * A combobox, because there are 3,746 games: typing filters the list, and a
+ * A combobox, because there are thousands of games: typing filters the list, and a
  * title that is not in the catalogue is still accepted as typed. A battle runs
  * live on stream; a field that refuses a real game because the catalogue is a
- * week old would be worse than no catalogue.
+ * week old would be worse than no catalogue. When nothing holds what was typed
+ * the list offers the titles closest to it, for a name that was misspelt.
  *
  * The list is drawn in a portal at a fixed position. The bracket scrolls
  * sideways inside a box that clips the other axis, so a list inside that box
@@ -45,6 +46,8 @@ export function SlotPicker({ value, onChange, onPick, onCancel, clearOnPick, aut
   const [catalogue, setCatalogue] = useState<Slot[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  /** An arrow key has moved the highlight since the text last changed. */
+  const [armed, setArmed] = useState(false);
   const [box, setBox] = useState<{ top: number; left: number; width: number } | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -65,7 +68,12 @@ export function SlotPicker({ value, onChange, onPick, onCancel, clearOnPick, aut
     if (catalogue.length === 0) void loadSlots().then(setCatalogue);
   }, [catalogue.length]);
 
-  const results = open ? searchSlots(catalogue, text, MAX_RESULTS) : [];
+  const found = open ? searchSlots(catalogue, text, MAX_RESULTS) : [];
+  // Nothing holds what was typed, so it may be misspelt: offer the closest titles.
+  // None is highlighted until an arrow key says so, and Enter keeps the text as typed.
+  const guessing = open && found.length === 0 && catalogue.length > 0;
+  const results = guessing ? closestSlots(catalogue, text) : found;
+  const at = guessing && !armed ? -1 : active;
 
   const place = useCallback(() => {
     const r = inputRef.current?.getBoundingClientRect();
@@ -86,8 +94,8 @@ export function SlotPicker({ value, onChange, onPick, onCancel, clearOnPick, aut
 
   // Keep the highlighted row in view while arrowing through the list.
   useEffect(() => {
-    if (open) listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' });
-  }, [active, open]);
+    if (open) listRef.current?.querySelector(`[data-index="${at}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [at, open]);
 
   function choose(slot: Slot) {
     setText(clearOnPick ? '' : slot.name);
@@ -99,14 +107,17 @@ export function SlotPicker({ value, onChange, onPick, onCancel, clearOnPick, aut
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!open) return wake();
-      if (results.length) setActive((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      // From no highlight, down is the first row and up the last.
+      if (results.length) setActive(at < 0 ? (step > 0 ? 0 : results.length - 1) : (at + step + results.length) % results.length);
+      setArmed(true);
     } else if (e.key === 'Enter' && open) {
       // Enter takes the highlighted game, or the text as typed when nothing matches.
       // With the list closed it is left alone, so it still submits the form around it.
       const typed = text.trim();
-      if (results[active]) {
+      if (results[at]) {
         e.preventDefault();
-        choose(results[active]);
+        choose(results[at]);
       } else if (typed && onPick) {
         e.preventDefault();
         choose({ name: typed, provider: '' });
@@ -126,37 +137,42 @@ export function SlotPicker({ value, onChange, onPick, onCancel, clearOnPick, aut
             id={listId}
             role="listbox"
             className="slotp-list"
+            data-guess={guessing || undefined}
             style={{ top: box.top, left: box.left, width: box.width }}
             // Pressing inside the list (its scrollbar too) must not take focus from the field.
             onMouseDown={(e) => e.preventDefault()}
           >
-            {results.length === 0 ? (
+            {(results.length === 0 || guessing) && (
               <li className="slotp-empty" role="presentation">
-                {catalogue.length === 0 ? 'Loading the Roobet catalogue.' : `No match. "${text.trim()}" is kept as typed.`}
+                {catalogue.length === 0
+                  ? 'Loading the slot list.'
+                  : results.length === 0
+                    ? `No match. "${text.trim()}" is kept as typed.`
+                    : 'Not in the list as typed. The closest:'}
               </li>
-            ) : (
-              results.map((slot, i) => (
-                <li
-                  key={`${slot.provider}:${slot.name}`}
-                  id={`${listId}-${i}`}
-                  data-index={i}
-                  role="option"
-                  aria-selected={i === active}
-                  className="slotp-opt"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    choose(slot);
-                  }}
-                  onMouseEnter={() => setActive(i)}
-                >
-                  <SlotThumb name={slot.name} src={slot.img} />
-                  <span className="slotp-opt-text">
-                    <b>{slot.name}</b>
-                    <span>{slot.provider}</span>
-                  </span>
-                </li>
-              ))
             )}
+            {results.map((slot, i) => (
+              <li
+                key={`${slot.provider}:${slot.name}`}
+                id={`${listId}-${i}`}
+                data-index={i}
+                role="option"
+                aria-selected={i === at}
+                className="slotp-opt"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  choose(slot);
+                }}
+                // A guess is only highlighted by the arrow keys, so Enter never takes one by accident.
+                onMouseEnter={() => !guessing && setActive(i)}
+              >
+                <SlotThumb name={slot.name} src={slot.img} />
+                <span className="slotp-opt-text">
+                  <b>{slot.name}</b>
+                  <span>{slot.provider}</span>
+                </span>
+              </li>
+            ))}
           </ul>,
           document.body,
         )
@@ -179,14 +195,16 @@ export function SlotPicker({ value, onChange, onPick, onCancel, clearOnPick, aut
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-autocomplete="list"
-        aria-activedescendant={open && results[active] ? `${listId}-${active}` : undefined}
+        aria-activedescendant={open && results[at] ? `${listId}-${at}` : undefined}
         onFocus={() => {
           setActive(0);
+          setArmed(false);
           wake();
         }}
         onChange={(e) => {
           setText(e.target.value);
           setActive(0);
+          setArmed(false);
           wake();
         }}
         onKeyDown={onKeyDown}
@@ -202,7 +220,7 @@ export function SlotPicker({ value, onChange, onPick, onCancel, clearOnPick, aut
 
 /**
  * A slot's picture, or its first letter when there is none or it will not load.
- * A plain <img>: the art sits on Roobet's own image hosts and is drawn at
+ * A plain <img>: the art sits on the casinos' own image hosts and is drawn at
  * thumbnail size, so there is nothing for an optimiser to do.
  */
 export function SlotThumb({ name, src, className = '' }: { name: string; src?: string | null; className?: string }) {
@@ -214,7 +232,7 @@ export function SlotThumb({ name, src, className = '' }: { name: string; src?: s
       </span>
     );
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- thumbnail from Roobet's image host
+    // eslint-disable-next-line @next/next/no-img-element -- thumbnail from a casino's image host
     <img className={`slot-art ${className}`} src={src} alt="" width={40} height={40} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
   );
 }

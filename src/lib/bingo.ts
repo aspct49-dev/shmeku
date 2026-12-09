@@ -19,7 +19,7 @@ export type BingoEntry = {
   avatar: string | null;
   slot: string;
   provider: string;
-  /** The slot's picture from the Roobet catalogue, or null. */
+  /** The slot's picture from the slot catalogue, or null. */
   image: string | null;
   at: number;
 };
@@ -73,6 +73,8 @@ export type Bingo = {
   completedAt: number | null;
   /** The Berries paid for the winning line so far. A name in here is never paid for the line again. */
   linePaidOut?: BingoPayout[];
+  /** The square a roll chose to be played next (0 to 8). Null or missing: the board is played in order. */
+  upNext?: number | null;
 };
 
 export const BINGO_SIZE = 9;
@@ -99,8 +101,13 @@ export const squareMissed = (s: BingoSquare) => s.player !== null && s.payout !=
 /** Held, and its bonus not played yet. */
 export const squareWaiting = (s: BingoSquare) => s.player !== null && s.payout === null && !s.paid;
 
-/** The square whose bonus is played next: the first one, row by row, still waiting. Null when none is. */
-export const nextSquare = (squares: BingoSquare[]): BingoSquare | null => squares.find(squareWaiting) ?? null;
+/**
+ * The square whose bonus is played next: the one a roll chose (`rolled`, the
+ * bingo's `upNext`) while it is still waiting, else the first one, row by row,
+ * still waiting. Null when none is.
+ */
+export const nextSquare = (squares: BingoSquare[], rolled?: number | null): BingoSquare | null =>
+  squares.find((s) => s.index === rolled && squareWaiting(s)) ?? squares.find(squareWaiting) ?? null;
 
 /** The same viewer by Kick id or by Kick name, so chat and the site cannot enter someone twice. */
 export const sameViewer = (entry: { userId: string | null; name: string }, who: { userId: string | null; name: string }) =>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 /**
  * A slot's picture at whatever size the overlay gives it, or its first letter
- * when there is none or it will not load. The art sits on Roobet's image
+ * when there is none or it will not load. The art sits on the casinos' image
  * hosts, so it is a plain <img>, loaded at once: an overlay is always in view.
  */
 export function SlotArt({ name, src, className = '' }: { name: string; src?: string | null; className?: string }) {
@@ -24,7 +24,7 @@ export function SlotArt({ name, src, className = '' }: { name: string; src?: str
       </span>
     );
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- thumbnail from Roobet's image host
+    // eslint-disable-next-line @next/next/no-img-element -- thumbnail from a casino's image host
     <img ref={img} className={`ov-art ${className}`} src={src} alt="" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
   );
 }

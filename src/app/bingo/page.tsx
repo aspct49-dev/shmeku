@@ -85,7 +85,7 @@ function BingoView({ bingo, mine, signedIn }: { bingo: Bingo; mine: Mine; signed
   const drawn = bingo.squares.length > 0;
   // Before the draw the board is nine blanks, so it is there to look forward to.
   const squares = drawn ? bingo.squares : Array.from({ length: BINGO_SIZE }, (_, index): BingoSquare => ({ index, player: null, bet: null, payout: null, paid: false, replaced: [] }));
-  const next = bingo.status === 'live' ? nextSquare(bingo.squares) : null;
+  const next = bingo.status === 'live' ? nextSquare(bingo.squares, bingo.upNext) : null;
   const paid = paidCount(bingo.squares);
   const winners = (bingo.line ?? []).map((i) => bingo.squares[i]?.player?.name ?? '').filter(Boolean);
   const waiting = bingo.pool.find(mine) ?? null;

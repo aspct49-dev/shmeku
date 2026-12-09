@@ -8,7 +8,7 @@ import { SlotPicker } from './SlotPicker';
 
 /**
  * Enter the provider battle from the site: the same pool `!crew` in chat adds
- * to. The slot has to come from Roobet's list, because its provider is the
+ * to. The slot has to come from the slot list, because its provider is the
  * crew. Entering again changes the slot. Whoever has been drawn onto a crew is
  * not asked.
  */
@@ -55,8 +55,8 @@ export function ProviderEntryForm({ battleId, mine, crew, signedIn }: { battleId
       }}
     >
       <label className="field field--slot">
-        <span>{mine ? `You are waiting with ${mine.slot}, for the ${mine.provider} crew. Change your slot:` : 'The Roobet slot you want played'}</span>
-        <SlotPicker value={slot} onChange={setSlot} placeholder="Search Roobet's slots" ariaLabel="The slot you want played" required />
+        <span>{mine ? `You are waiting with ${mine.slot}, for the ${mine.provider} crew. Change your slot:` : 'The slot you want played'}</span>
+        <SlotPicker value={slot} onChange={setSlot} placeholder="Search slots" ariaLabel="The slot you want played" required />
       </label>
       <button className="btn btn-small btn-primary" type="submit" disabled={busy}>
         {mine ? 'Change slot' : 'Enter the battle'}

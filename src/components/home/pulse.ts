@@ -31,7 +31,7 @@ export function readPulse({ hunts, battles, bingos, calls }: { hunts: Hunt[]; ba
     (b) => b.completedAt ?? b.createdAt,
   );
   const rounds = battle ? roundsIn(battle.matches) : 0;
-  const match = battle?.status === 'live' ? currentMatch(battle.matches) : null;
+  const match = battle?.status === 'live' ? currentMatch(battle.matches, battle.upNext) : null;
 
   const bingo = bingos.find((b) => b.status === 'live') ?? bingos.find((b) => b.status === 'open') ?? null;
   const lastBingo = newest(

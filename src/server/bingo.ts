@@ -2,7 +2,7 @@ import 'server-only';
 
 import { randomInt } from 'node:crypto';
 
-import { BINGO_SIZE, findLine, sameViewer, squareMissed, type Bingo, type BingoEntry, type BingoSquare } from '@/lib/bingo';
+import { BINGO_SIZE, findLine, sameViewer, squareMissed, squareWaiting, type Bingo, type BingoEntry, type BingoSquare } from '@/lib/bingo';
 import { formatMult } from '@/lib/bracket';
 import { formatCount } from '@/lib/format';
 import { logActivity } from './activity';
@@ -28,6 +28,7 @@ import { read, update } from './store';
  *   POST /api/admin/bingo/<id>                any of those six
  *   POST /api/admin/bingo/<id>/draw           nine entries, at random, onto the board
  *   POST /api/admin/bingo/<id>/fill           empty and missed squares take someone from the pool
+ *   POST /api/admin/bingo/<id>/roll           chance picks which waiting square is played next
  *   POST /api/admin/bingo/<id>/add            { name, slot }   an entry typed in by hand
  *   POST /api/admin/bingo/<id>/remove         { name }         out of the pool
  *   POST /api/admin/bingo/<id>/result         { square, bet, payout }   paid, or missed and replaced
@@ -104,7 +105,9 @@ function counted(b: Bingo): Bingo {
     if (s.player) names.add(s.player.name.toLowerCase());
     for (const name of s.replaced) names.add(name.toLowerCase());
   }
-  return { ...b, entered: names.size };
+  // A roll stands only while the square it chose is still waiting to be played.
+  const rolled = b.squares.find((s) => s.index === b.upNext && squareWaiting(s));
+  return { ...b, entered: names.size, upNext: rolled ? rolled.index : null };
 }
 
 /** Change one bingo and write it back; `fn` returns null to delete it. Then pay, speak and log. */
@@ -319,7 +322,7 @@ export const handleBingo: Handler = async (ctx) => {
     return json(200, { bingo: bingos[0], bingos });
   }
 
-  m = /^\/api\/admin\/bingo\/([\w-]+)(?:\/(draw|fill|add|remove|result|undo|replace|clear|finish|reopen|delete))?$/.exec(path);
+  m = /^\/api\/admin\/bingo\/([\w-]+)(?:\/(draw|fill|roll|add|remove|result|undo|replace|clear|finish|reopen|delete))?$/.exec(path);
   if (!m) return null;
   needPost(ctx);
   const [, id, action] = m;
@@ -355,6 +358,7 @@ export const handleBingo: Handler = async (ctx) => {
       b.squares = Array.from({ length: BINGO_SIZE }, (_, i) => ({ ...emptySquare(i), player: drawOne(b) }));
       b.status = 'live';
       b.line = null;
+      b.upNext = null;
       const drawn = b.squares.flatMap((s) => (s.player ? [`@${s.player.name}`] : []));
       fx.say.push(`The board for ${b.name} is drawn! On it: ${drawn.join(', ')}. Not on it? Type !bingo and a slot to wait for a square.`);
       fx.log.push(`Drew the board for "${b.name}" from ${waiting} ${waiting === 1 ? 'entry' : 'entries'}`);
@@ -392,8 +396,22 @@ export const handleBingo: Handler = async (ctx) => {
       return b;
     }
 
+    if (action === 'roll') {
+      const waiting = b.squares.filter(squareWaiting);
+      if (waiting.length === 0) throw new InputError('No square is waiting to be played. Fill the empty squares first.');
+      // Rolling again moves on from the square the last roll chose, when there is another to move to.
+      const others = waiting.filter((s) => s.index !== b.upNext);
+      const from = others.length ? others : waiting;
+      const chosen = from[randomInt(from.length)];
+      b.upNext = chosen.index;
+      fx.say.push(`The roll lands on square ${chosen.index + 1} in ${b.name}: @${chosen.player?.name}'s ${chosen.player?.slot} is up next.`);
+      return b;
+    }
+
     const s = squareAt(b, body.square);
     const place = `square ${s.index + 1}`;
+    // Whatever happens to a square from here on, a roll that chose it has been used.
+    if (b.upNext === s.index) b.upNext = null;
 
     if (action === 'result') {
       const holder = s.player;

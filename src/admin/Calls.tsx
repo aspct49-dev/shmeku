@@ -42,7 +42,8 @@ export function Calls() {
     <>
       <p className="adm-intro">
         Viewers ask for a slot with <b>!call</b> and its name in chat, or on the Slot Calls page. Each viewer has one call waiting at a time;
-        calling again changes it. What they type is matched to Roobet&apos;s list, so &quot;!call sweet bon&quot; finds Sweet Bonanza.
+        calling again changes it. What they type is matched to Roobet&apos;s list, so &quot;!call sweet bon&quot; finds Sweet Bonanza, and so
+        does a misspelt &quot;!call sweet bonnanza&quot;.
       </p>
 
       <Card
@@ -66,9 +67,16 @@ export function Calls() {
       <Card
         title="Now Playing"
         aside={
-          <button type="button" className="adm-btn adm-btn--go" disabled={action.busy || (waiting.length === 0 && !playing)} onClick={() => send('next')}>
-            {playing ? (waiting.length ? 'Finish and play the next' : 'Finish this one') : 'Play the next call'}
-          </button>
+          <span className="adm-card-tools">
+            {waiting.length > 1 && (
+              <button type="button" className="adm-btn" disabled={action.busy} title="Chance picks which call in the queue you play next" onClick={() => send('random')}>
+                Roll random
+              </button>
+            )}
+            <button type="button" className="adm-btn adm-btn--go" disabled={action.busy || (waiting.length === 0 && !playing)} onClick={() => send('next')}>
+              {playing ? (waiting.length ? 'Finish and play the next' : 'Finish this one') : 'Play the next call'}
+            </button>
+          </span>
         }
       >
         {playing ? (
@@ -222,7 +230,7 @@ function AddCall({ busy, send }: { busy: boolean; send: Send }) {
       </Field>
       <div className="adm-field">
         <span>Slot</span>
-        <SlotPicker value={slot} onChange={setSlot} placeholder="Search Roobet's slots" ariaLabel="The slot to add" required />
+        <SlotPicker value={slot} onChange={setSlot} placeholder="Search slots" ariaLabel="The slot to add" required />
       </div>
       <div className="adm-form-actions">
         <button type="submit" className="adm-btn" disabled={busy}>

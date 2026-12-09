@@ -100,13 +100,17 @@ export type SaveState = 'saved' | 'pending' | 'saving' | 'error';
 /**
  * Saves `value` with `save(value)` 700 ms after the last change, and on leaving
  * the section. Changes made while a save runs are saved right after it.
+ * `unsaved`, when given, says whether a new value holds anything to save: a
+ * value that only took in what the server already has is not a change.
  */
-export function useAutosave<T>(value: T, save: (value: T) => Promise<unknown>, delay = 700): SaveState {
+export function useAutosave<T>(value: T, save: (value: T) => Promise<unknown>, delay = 700, unsaved?: (value: T) => boolean): SaveState {
   const [state, setState] = useState<SaveState>('saved');
   const first = useRef(true);
   const latest = useRef(value);
   const saveRef = useRef(save);
   saveRef.current = save;
+  const unsavedRef = useRef(unsaved);
+  unsavedRef.current = unsaved;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const running = useRef(false);
   const again = useRef(false);
@@ -138,6 +142,13 @@ export function useAutosave<T>(value: T, save: (value: T) => Promise<unknown>, d
     latest.current = value;
     if (first.current) {
       first.current = false;
+      return;
+    }
+    if (unsavedRef.current && !unsavedRef.current(value)) {
+      // Nothing to send: drop a save that was waiting, unless one is running and will report for itself.
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      if (!running.current) setState((s) => (s === 'pending' ? 'saved' : s));
       return;
     }
     setState('pending');

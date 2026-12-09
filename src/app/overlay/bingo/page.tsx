@@ -73,7 +73,7 @@ export default async function BingoOverlay({ searchParams }: { searchParams: Pro
   const done = bingo.status === 'complete';
   const line = bingo.line ?? findLine(bingo.squares);
   const paid = paidCount(bingo.squares);
-  const next = done || line ? null : nextSquare(bingo.squares);
+  const next = done || line ? null : nextSquare(bingo.squares, bingo.upNext);
   const winners = line ? line.map((i) => bingo.squares.find((s) => s.index === i)?.player?.name).filter((n): n is string => Boolean(n)) : [];
 
   // The stroke runs a little past the centres of its first and last square.

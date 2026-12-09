@@ -44,7 +44,7 @@ const COMMANDS = [
   { command: '!guess 1250', does: 'Guesses the final balance of the bonus hunt, or changes the viewer’s guess.', needs: 'A hunt is collecting, with guessing on' },
   { command: '!join gates of olympus', does: 'Enters the slot battle with that slot, or changes the viewer’s slot.', needs: 'A battle is taking entries' },
   { command: '!bingo le bandit', does: 'Enters slot bingo with that slot, or changes the viewer’s slot.', needs: 'A bingo is taking entries or being played' },
-  { command: '!crew sweet bonanza', does: 'Enters the provider battle with that slot, or changes the viewer’s slot. The slot has to be in Roobet’s list: its provider sets the crew.', needs: 'A provider battle is taking entries' },
+  { command: '!crew sweet bonanza', does: 'Enters the provider battle with that slot, or changes the viewer’s slot. The slot has to be in the slot list: its provider sets the crew.', needs: 'A provider battle is taking entries' },
   { command: '!berries', does: 'The bot answers with how many Berries the viewer has.', needs: 'A bot account is connected' },
 ];
 

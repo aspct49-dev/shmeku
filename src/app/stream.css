@@ -700,7 +700,8 @@
   cursor: pointer;
 }
 /* Pointing and arrowing share one highlight, so they cannot disagree. */
-.slotp-opt[aria-selected='true'] {
+.slotp-opt[aria-selected='true'],
+.slotp-list[data-guess] .slotp-opt:hover {
   background: var(--sea-700);
 }
 .slotp-opt .slot-art {

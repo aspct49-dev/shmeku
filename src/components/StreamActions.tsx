@@ -106,8 +106,8 @@ export function BattleEntry({ battleId, mine, signedIn }: { battleId: string; mi
       }}
     >
       <label className="field field--slot">
-        <span>{mine ? `You are in with ${mine}. Change your slot:` : 'The Roobet slot you want played'}</span>
-        <SlotPicker value={slot} onChange={setSlot} placeholder="Search Roobet's slots" ariaLabel="The slot you want played" required />
+        <span>{mine ? `You are in with ${mine}. Change your slot:` : 'The slot you want played'}</span>
+        <SlotPicker value={slot} onChange={setSlot} placeholder="Search slots" ariaLabel="The slot you want played" required />
       </label>
       <button className="btn btn-small btn-primary" type="submit" disabled={busy}>
         {mine ? 'Change slot' : 'Enter the battle'}
@@ -163,8 +163,8 @@ export function CallForm({ mine, signedIn }: { mine: string | null; signedIn: bo
       }}
     >
       <label className="field field--slot">
-        <span>{mine ? `Your call is ${mine}. Change it:` : 'The Roobet slot you want played'}</span>
-        <SlotPicker value={slot} onChange={setSlot} placeholder="Search Roobet's slots" ariaLabel="The slot you want played" required />
+        <span>{mine ? `Your call is ${mine}. Change it:` : 'The slot you want played'}</span>
+        <SlotPicker value={slot} onChange={setSlot} placeholder="Search slots" ariaLabel="The slot you want played" required />
       </label>
       <button className="btn btn-small btn-primary" type="submit" disabled={busy}>
         {mine ? 'Change my call' : 'Call it'}

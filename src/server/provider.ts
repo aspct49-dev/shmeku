@@ -9,6 +9,7 @@ import {
   crewsWaiting,
   finalOf,
   leaders,
+  membersToPlay,
   ROUND_NAMES,
   roundDone,
   roundOf,
@@ -51,6 +52,7 @@ import { read, update } from './store';
  *   POST /api/admin/provider/<id>/draw          draw the next semi-final, two at most
  *   POST /api/admin/provider/<id>/final         the two semi-final winners meet, results cleared
  *   POST /api/admin/provider/<id>/cancel        { round }   take back the newest round while nothing in it is played
+ *   POST /api/admin/provider/<id>/roll          { round }   chance picks whose bonus is played next
  *   POST /api/admin/provider/<id>/result        { round, team, member, bet, payout }
  *   POST /api/admin/provider/<id>/undo          { round, team, member }
  *   POST /api/admin/provider/<id>/pick          { round, team }   choose between crews level on everything
@@ -61,7 +63,7 @@ import { read, update } from './store';
  * battle is open or live at a time. Entries are taken until the second
  * semi-final is drawn.
  *
- * A slot has to be in the Roobet catalogue: the provider comes from it, so a
+ * A slot has to be in the slot catalogue: the provider comes from it, so a
  * title that is not there cannot be entered. The winning crew's Berries are
  * claimed inside the store write and recorded on the battle, once per person.
  *
@@ -94,7 +96,7 @@ async function slotFor(typed: unknown): Promise<Picked> {
   const wanted = text(typed, 'The slot', 60);
   if (wanted.length < 2) throw new InputError('Name the slot you want played.');
   const found = matchSlot(await slotIndex(), wanted);
-  if (!found?.provider) throw new InputError(`"${wanted}" is not in Roobet's list. Check the spelling, or pick the slot from the list: your crew is set by its provider.`);
+  if (!found?.provider) throw new InputError(`"${wanted}" is not in the slot list. Check the spelling, or pick the slot from the list: your crew is set by its provider.`);
   return { slot: found.name, provider: found.provider, image: found.image };
 }
 
@@ -397,7 +399,7 @@ export const handleProvider: Handler = async (ctx) => {
     return json(200, { battle: battles[0], battles });
   }
 
-  m = /^\/api\/admin\/provider\/([\w-]+)(?:\/(add|remove|draw|final|cancel|result|undo|pick|finish|reopen|delete))?$/.exec(path);
+  m = /^\/api\/admin\/provider\/([\w-]+)(?:\/(add|remove|draw|final|cancel|roll|result|undo|pick|finish|reopen|delete))?$/.exec(path);
   if (!m) return null;
   needPost(ctx);
   const [, id, action] = m;
@@ -481,6 +483,20 @@ export const handleProvider: Handler = async (ctx) => {
     }
 
     needUnlocked(b, round);
+
+    if (action === 'roll') {
+      const waiting = membersToPlay(round);
+      if (waiting.length === 0) throw new InputError('Every bonus in that round has been played.');
+      // Rolling again moves on from the player the last roll chose, when there is another to move to.
+      const others = waiting.filter((w) => !(w.team === round.upNext?.team && w.member === round.upNext?.member));
+      const from = others.length ? others : waiting;
+      const chosen = from[randomInt(from.length)];
+      round.upNext = chosen;
+      const who = round.teams[chosen.team].members[chosen.member];
+      fx.say.push(`The roll picks @${who.name} for ${round.teams[chosen.team].provider} in ${b.name}: ${who.slot} is up next.`);
+      return b;
+    }
+
     const t = teamAt(round, body.team);
     const was = round.winner;
 
@@ -514,6 +530,8 @@ export const handleProvider: Handler = async (ctx) => {
     if (bet <= 0) throw new InputError('The bet must be more than 0.');
     member.bet = bet;
     member.payout = amount(body.payout, 'The payout');
+    // A roll is used once the player it chose has been played.
+    if (round.upNext && round.teams[round.upNext.team]?.members[round.upNext.member] === member) round.upNext = null;
     settle(b);
     announce(b, round, was, fx);
     return b;

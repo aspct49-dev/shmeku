@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { randomInt } from 'node:crypto';
+
 import { formatMult } from '@/lib/bracket';
 import { formatMoney } from '@/lib/format';
 import type { SlotCall, SlotCalls } from '@/lib/types';
@@ -18,13 +20,14 @@ import { read, update } from './store';
  *             POST /api/calls/cancel     take your waiting call back
  *
  * One waiting call per viewer: calling again changes it and keeps the place.
- * What was typed is matched to Roobet's catalogue (the exact title, else the
+ * What was typed is matched to the slot catalogue (the exact title, else the
  * closest); a title that is not there is kept as typed and marked.
  *
  *   GET  /api/admin/calls
  *   POST /api/admin/calls/settings       { open?, announce? }
  *   POST /api/admin/calls/add            { name, slot }
  *   POST /api/admin/calls/next           finish what is playing, play the next in line
+ *   POST /api/admin/calls/random         finish what is playing, play one of the queue picked by chance
  *   POST /api/admin/calls/clear          { all? }   the finished ones, or everything
  *   POST /api/admin/calls/<id>/play      play this one now
  *   POST /api/admin/calls/<id>/result    { bet?, win? }   mark it played
@@ -150,10 +153,11 @@ export const handleCalls: Handler = async (ctx) => {
 
       if (route === 'clear') return { ...s, calls: body.all ? [] : s.calls.filter((c) => c.status === 'waiting' || c.status === 'playing') };
 
-      if (route === 'next') {
-        const upNext = s.calls.find((c) => c.status === 'waiting');
-        if (!upNext && !s.calls.some((c) => c.status === 'playing')) throw new InputError('Nothing is waiting in the queue.');
-        if (upNext) line = nowPlaying(upNext);
+      if (route === 'next' || route === 'random') {
+        const waiting = s.calls.filter((c) => c.status === 'waiting');
+        const upNext = route === 'random' && waiting.length ? waiting[randomInt(waiting.length)] : waiting[0];
+        if (!upNext && (route === 'random' || !s.calls.some((c) => c.status === 'playing'))) throw new InputError('Nothing is waiting in the queue.');
+        if (upNext) line = route === 'random' ? `The roll picks @${upNext.name}'s call: ${upNext.slot} is playing now!` : nowPlaying(upNext);
         return { ...s, calls: s.calls.map((c) => (c.id === upNext?.id ? { ...c, status: 'playing' as const } : finish(c))) };
       }
 

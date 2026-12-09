@@ -37,7 +37,7 @@ export type HuntStats = {
   /** The biggest payout, and the biggest multiplier. */
   bestWin: Bonus | null;
   luckyWin: Bonus | null;
-  /** Index of the bonus being opened now, or -1. */
+  /** Index of the bonus being opened now (the one a roll chose, else the first unopened), or -1. */
   current: number;
 };
 
@@ -50,6 +50,7 @@ export function huntStats(hunt: Hunt): HuntStats {
   const openedBet = sum(opened, (b) => b.bet);
   const waitingBet = sum(waiting, (b) => b.bet);
   const toGo = Math.max(0, hunt.startBalance - totalWon);
+  const rolled = hunt.upNext ? hunt.bonuses.findIndex((b) => b.id === hunt.upNext && b.payout === null) : -1;
 
   let bestWin: Bonus | null = null;
   let luckyWin: Bonus | null = null;
@@ -75,7 +76,8 @@ export function huntStats(hunt: Hunt): HuntStats {
     totalX: totalBet > 0 && opened.length > 0 ? totalWon / totalBet : null,
     bestWin,
     luckyWin,
-    current: hunt.status === 'opening' ? hunt.bonuses.findIndex((b) => b.payout === null) : -1,
+    // The bonus a roll chose while it is still unopened, else the first unopened one.
+    current: hunt.status !== 'opening' ? -1 : rolled >= 0 ? rolled : hunt.bonuses.findIndex((b) => b.payout === null),
   };
 }
 

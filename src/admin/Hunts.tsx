@@ -152,6 +152,17 @@ function Editor({ initial, onSaved, onDeleted }: { initial: Hunt; onSaved: (hunt
 
   const hunt: Hunt = { ...server, ...draft };
   const s = huntStats(hunt);
+  const rolled = s.current >= 0 && hunt.bonuses[s.current]?.id === server.upNext;
+
+  // Chance picks which unopened bonus is next, and its payout field is ready to type in.
+  const roll = () =>
+    action.run(async () => {
+      const res = await api<Answer>(`${path}/roll`, {});
+      took(res);
+      const el = res.hunt?.upNext ? payoutRefs.current[res.hunt.upNext] : null;
+      el?.scrollIntoView({ block: 'center' });
+      el?.focus({ preventScroll: true });
+    });
   const change = (fn: (bonuses: Bonus[]) => Bonus[]) => setDraft((d) => ({ ...d, bonuses: fn(d.bonuses) }));
   const setBonus = (id: string, patch: Partial<Bonus>) => change((list) => list.map((b) => (b.id === id ? { ...b, ...patch } : b)));
   const move = (i: number, by: number) =>
@@ -237,8 +248,15 @@ function Editor({ initial, onSaved, onDeleted }: { initial: Hunt; onSaved: (hunt
       <Card
         title="Bonuses"
         aside={
-          <span className="adm-quiet">
-            {s.opened}/{s.count} opened, {money(s.totalBet)} in bets
+          <span className="adm-card-tools">
+            <span className="adm-quiet">
+              {s.opened}/{s.count} opened, {money(s.totalBet)} in bets
+            </span>
+            {server.status === 'opening' && s.remaining > 1 && (
+              <button type="button" className="adm-btn adm-btn--go" disabled={action.busy} title="Chance picks which unopened bonus you open next" onClick={roll}>
+                {rolled ? 'Roll again' : 'Roll random'}
+              </button>
+            )}
           </span>
         }
       >
@@ -262,6 +280,7 @@ function Editor({ initial, onSaved, onDeleted }: { initial: Hunt; onSaved: (hunt
                   index={i}
                   bonus={b}
                   current={s.current === i}
+                  rolled={rolled && s.current === i}
                   best={s.bestWin?.id === b.id}
                   lucky={s.luckyWin?.id === b.id}
                   last={i === draft.bonuses.length - 1}
@@ -366,7 +385,7 @@ function AddBonus({ onAdd }: { onAdd: (bonus: Bonus) => void }) {
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} />
         </Field>
         <Field label="Slot: picking one adds it straight away" wide>
-          <SlotPicker onPick={add} clearOnPick placeholder="Search Roobet's slots to add one" ariaLabel="Slot to add" />
+          <SlotPicker onPick={add} clearOnPick placeholder="Search slots to add one" ariaLabel="Slot to add" />
         </Field>
       </div>
       <Problem text={error} />
@@ -378,6 +397,8 @@ type RowProps = {
   index: number;
   bonus: Bonus;
   current: boolean;
+  /** A roll chose this bonus to be opened next. */
+  rolled: boolean;
   best: boolean;
   lucky: boolean;
   last: boolean;
@@ -388,7 +409,7 @@ type RowProps = {
   onRemove: () => void;
 };
 
-function BonusRow({ index, bonus, current, best, lucky, last, inputRef, onChange, onEnter, onMove, onRemove }: RowProps) {
+function BonusRow({ index, bonus, current, rolled, best, lucky, last, inputRef, onChange, onEnter, onMove, onRemove }: RowProps) {
   const [bet, setBet] = useState(String(bonus.bet));
   const [payout, setPayout] = useState(bonus.payout === null ? '' : String(bonus.payout));
   const multi = bonusMultiplier(bonus);
@@ -402,7 +423,7 @@ function BonusRow({ index, bonus, current, best, lucky, last, inputRef, onChange
           <b>{bonus.game}</b>
           {current && (
             <span className="tagchip" data-tone="now">
-              Opening
+              {rolled ? 'Rolled, Opening' : 'Opening'}
             </span>
           )}
           {bonus.badge && <span className="tagchip">{bonus.badge}</span>}

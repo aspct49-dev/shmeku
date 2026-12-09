@@ -523,6 +523,17 @@ button.adm-tile:hover {
   max-height: 260px;
   overflow-y: auto;
 }
+/* An entry with its slot's picture in front of the name. */
+.adm-log .adm-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.adm-log .adm-entry .slot-art {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
 
 .adm-paste {
   display: grid;

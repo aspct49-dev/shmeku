@@ -7,31 +7,45 @@ import { BATTLE_VIEW, HOLD, readNumber, sizeOf, stillFresh, wordIn, type Query }
 import { Chip, Frame, Head, SayInChat, longName, u } from '@/components/overlay/frame';
 import { SlotArt } from '@/components/overlay/SlotArt';
 import { championOf, currentMatch, formatMult, roundLabel, roundsIn } from '@/lib/bracket';
-import type { Fighter } from '@/lib/types';
+import type { Battle, Fighter, Match } from '@/lib/types';
 import { publicBattles } from '@/server/battles';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = { title: 'Slot Battle Overlay' };
 
-function Side({ fighter, mult, lead, right }: { fighter: Fighter; mult: number | null; lead: boolean; right?: boolean }) {
+/** A decided match keeps the card this long, so its result is seen before the next match takes over. */
+const RESULT_SECONDS = 8;
+
+/** The match decided a moment ago, while its result is still on show. */
+function justDecided(battle: Battle): Match | null {
+  const last = battle.decided;
+  if (!last || Date.now() - last.at > RESULT_SECONDS * 1000) return null;
+  return battle.matches.find((m) => m.id === last.matchId && m.winner) ?? null;
+}
+
+type SideProps = { fighter: Fighter; mult: number | null; lead: boolean; right?: boolean; result?: 'won' | 'lost' };
+
+function Side({ fighter, mult, lead, right, result }: SideProps) {
   return (
-    <div className="ov-side" data-right={right || undefined} data-lead={lead || undefined}>
+    <div className="ov-side" data-right={right || undefined} data-lead={lead || undefined} data-lost={result === 'lost' || undefined}>
       <SlotArt name={fighter.slot || fighter.name} src={fighter.image} />
       <div className="ov-side-text">
         <b data-long={longName(fighter.name)}>{fighter.name}</b>
         <span>{fighter.slot || 'Slot to be picked'}</span>
       </div>
       {/* Keyed on the figure, so a multiplier pops once when it is entered. */}
-      <span key={mult ?? 'none'} className={mult === null ? 'ov-side-mult' : 'ov-side-mult ov-pop'} data-none={mult === null || undefined}>
-        {mult === null ? 'Bonus to come' : formatMult(mult)}
+      <span key={`${mult ?? 'none'}:${result ?? ''}`} className={mult === null ? 'ov-side-mult' : 'ov-side-mult ov-pop'} data-none={mult === null || undefined}>
+        {mult === null ? 'Bonus to come' : result === 'won' ? `Wins with ${formatMult(mult)}` : formatMult(mult)}
       </span>
     </div>
   );
 }
 
 /**
- * /overlay/battle: the match on now as a versus card; the champion for a few
+ * /overlay/battle: the match on now as a versus card, which shows a match's
+ * result for a few seconds once it is decided and then moves to the next one
+ * (the one a roll chose, else the next in the bracket); the champion for a few
  * minutes once the final is decided (?hold=minutes, 10 unless said); how to
  * enter while a battle is taking entries. ?view=bracket draws the whole
  * bracket for a 1920 by 1080 scene instead, when it has 16 players or fewer
@@ -43,7 +57,7 @@ export default async function BattleOverlay({ searchParams }: { searchParams: Pr
   // A champion just crowned has the screen for its few minutes, then the battle with a match to play, then one taking entries.
   const battle =
     battles.find((b) => b.status === 'complete' && stillFresh(b.completedAt, hold)) ??
-    battles.find((b) => b.status === 'live' && currentMatch(b.matches)) ??
+    battles.find((b) => b.status === 'live' && (currentMatch(b.matches, b.upNext) || justDecided(b))) ??
     battles.find((b) => b.status === 'open') ??
     null;
   if (!battle) return null;
@@ -88,7 +102,7 @@ export default async function BattleOverlay({ searchParams }: { searchParams: Pr
 
   const rounds = roundsIn(battle.matches);
   const champion = championOf(battle.matches);
-  const match = currentMatch(battle.matches);
+  const match = justDecided(battle) ?? currentMatch(battle.matches, battle.upNext);
 
   if (wide && (champion || match)) {
     const start = bracketStart(battle.matches);
@@ -120,6 +134,7 @@ export default async function BattleOverlay({ searchParams }: { searchParams: Pr
 
   // Both in: the higher multiplier leads, and a tie goes to the first drawn.
   const lead = match.mult1 !== null && match.mult2 !== null ? (match.mult1 >= match.mult2 ? 1 : 2) : 0;
+  const result = (side: 'p1' | 'p2') => (match.winner ? (match.winner === side ? 'won' : 'lost') : undefined);
 
   return card(
     <>
@@ -128,11 +143,11 @@ export default async function BattleOverlay({ searchParams }: { searchParams: Pr
         <Chip tone="live">{roundLabel(match.round, rounds)}</Chip>
       </Head>
       <section key={match.id} className="ov-versus ov-in">
-        <Side fighter={match.player1} mult={match.mult1} lead={lead === 1} />
+        <Side fighter={match.player1} mult={match.mult1} lead={lead === 1} result={result('p1')} />
         <span className="ov-vs" aria-hidden>
           vs
         </span>
-        <Side fighter={match.player2} mult={match.mult2} lead={lead === 2} right />
+        <Side fighter={match.player2} mult={match.mult2} lead={lead === 2} result={result('p2')} right />
       </section>
     </>,
   );

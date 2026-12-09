@@ -550,6 +550,10 @@ body {
   background: var(--straw);
   color: var(--ink);
 }
+/* Decided: the loser steps back. Not see-through, the stream is behind it. */
+.ov-side[data-lost] {
+  filter: saturate(0.35) brightness(0.78);
+}
 /* The right-hand player is the left one in a mirror. */
 .ov-side[data-right] {
   grid-template-columns: minmax(0, 1fr) auto;

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { randomInt } from 'node:crypto';
 
-import { buildBracket, championOf, decideMatch, isBracketSize, resetMatch, seedsOf, settle } from '@/lib/bracket';
+import { buildBracket, championOf, decideMatch, isBracketSize, matchReady, playableMatches, resetMatch, seedsOf, settle } from '@/lib/bracket';
 import type { Battle, Entrant, Fighter, Match } from '@/lib/types';
 import { logActivity } from './activity';
 import { onChat, parseCommand } from './chatbus';
@@ -22,8 +22,11 @@ import { read, update } from './store';
  *   in chat: !join sweet bonanza              the same, for the battle taking entries
  *   GET  /api/admin/battles                   every battle, drafts too
  *   POST /api/admin/battles                   { name, prize, size }  → a draft
- *   POST /api/admin/battles/<id>              { name?, prize?, matches?, status?: 'draft' | 'open' | 'live' }
+ *   POST /api/admin/battles/<id>              { name?, prize?, edits?, matches?, status?: 'draft' | 'open' | 'live' }
+ *                                             edits: [{ id, player1?, player2?, mult1?, mult2?, winner? }], only what changed;
+ *                                             matches: the whole bracket instead
  *   POST /api/admin/battles/<id>/draw         fill the first round at random from the entries
+ *   POST /api/admin/battles/<id>/roll         chance picks which waiting match is played next
  *   POST /api/admin/battles/<id>/entrants     { remove: name }
  *   POST /api/admin/battles/<id>/decide       { matchId, mult1?, mult2? }
  *   POST /api/admin/battles/<id>/reset        { matchId }  undo, unwinding later rounds
@@ -34,6 +37,10 @@ import { read, update } from './store';
  * it live again). Every save is rebuilt onto the bracket's skeleton for its
  * size and settled, and every slot's provider and picture come from the
  * server's catalogue, so a bracket is consistent whatever the browser sends.
+ *
+ * The streamer and a mod may both have the bracket open, so the admin page
+ * sends `edits`: the fields it changed and nothing else. They are laid over
+ * the stored bracket, which keeps whatever the other person has entered.
  */
 
 const TABLE = 'battles';
@@ -97,10 +104,43 @@ function cleanBracket(size: number, input: unknown, slots: SlotIndex): Match[] {
         player2: fighterFrom(raw.player2, slots),
         mult1: multiplier(raw.mult1),
         mult2: multiplier(raw.mult2),
-        winner: raw.winner === 'p1' || raw.winner === 'p2' ? raw.winner : null,
+        winner: winnerFrom(raw.winner),
       };
     }),
   );
+}
+
+const winnerFrom = (raw: unknown): Match['winner'] => (raw === 'p1' || raw === 'p2' ? raw : null);
+
+/** The fields a browser changed, laid over the stored bracket and settled. Whatever it did not name stays as stored. */
+function applyEdits(stored: Match[], input: unknown, slots: SlotIndex): Match[] {
+  if (!Array.isArray(input)) throw new InputError('Send the changes as a list.');
+  const byId = new Map(stored.map((m) => [m.id, { ...m }]));
+  for (const raw of input.slice(0, 64) as unknown[]) {
+    const e = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    const m = typeof e.id === 'string' ? byId.get(e.id) : undefined;
+    if (!m) throw new InputError('That bracket does not match this battle.');
+    if ('player1' in e) m.player1 = fighterFrom(e.player1, slots);
+    if ('player2' in e) m.player2 = fighterFrom(e.player2, slots);
+    if ('mult1' in e) m.mult1 = multiplier(e.mult1);
+    if ('mult2' in e) m.mult2 = multiplier(e.mult2);
+    if ('winner' in e) m.winner = winnerFrom(e.winner);
+  }
+  return settle(stored.map((m) => byId.get(m.id) as Match));
+}
+
+/**
+ * After any change: a roll stands only while the match it chose can still be
+ * played, and a match that has just got its winner is noted with the time, so
+ * the stream widget can show the result before it moves on.
+ */
+function noted(before: Battle, next: Battle): Battle {
+  const rolled = next.matches.some((m) => m.id === next.upNext && !m.winner && matchReady(m));
+  const had = new Set(before.matches.filter((m) => m.winner).map((m) => m.id));
+  // Several at once (a whole bracket saved): the one furthest on.
+  const fresh = next.matches.filter((m) => m.winner && !had.has(m.id)).sort((a, b) => b.round - a.round)[0];
+  const kept = next.decided && next.matches.some((m) => m.id === next.decided?.matchId && m.winner) ? next.decided : null;
+  return { ...next, upNext: rolled ? next.upNext : null, decided: fresh ? { matchId: fresh.id, at: Date.now() } : kept };
 }
 
 /** Change one battle and write it back; `fn` returns null to delete it. */
@@ -114,9 +154,9 @@ async function change(id: string, fn: (battle: Battle) => Battle | null): Promis
       if (i < 0) throw new InputError('That battle no longer exists.', 404);
       was = list[i];
       const next = fn(list[i]);
-      touched = next ?? list[i];
+      touched = next ? noted(list[i], next) : list[i];
       if (!next) return list.filter((_, j) => j !== i);
-      list[i] = next;
+      list[i] = touched;
       return list;
     },
     [],
@@ -176,7 +216,13 @@ export const handleBattles: Handler = async (ctx) => {
     const user = signedIn(ctx);
     const [, id, action] = m;
     const who = { userId: user.id, name: user.kick.username, avatar: user.kick.avatar };
-    const picked = action === 'enter' ? fighter(who.name, text(body.slot, 'The slot you want played', 60), await slotIndex()) : null;
+    let picked: Fighter | null = null;
+    if (action === 'enter') {
+      // The closest Roobet title, as in chat: a slot typed a letter out still gets its picture.
+      const slots = await slotIndex();
+      const typed = text(body.slot, 'The slot you want played', 60);
+      picked = fighter(who.name, matchSlot(slots, typed)?.name ?? typed, slots);
+    }
     await change(id, (b) => enter(b, who, picked));
     return json(200, { ok: true });
   }
@@ -210,7 +256,7 @@ export const handleBattles: Handler = async (ctx) => {
     return json(200, { battle: battles[0], battles });
   }
 
-  m = /^\/api\/admin\/battles\/([\w-]+)(?:\/(draw|entrants|decide|reset|delete))?$/.exec(path);
+  m = /^\/api\/admin\/battles\/([\w-]+)(?:\/(draw|roll|entrants|decide|reset|delete))?$/.exec(path);
   if (!m) return null;
   needPost(ctx);
   const [, id, action] = m;
@@ -224,6 +270,7 @@ export const handleBattles: Handler = async (ctx) => {
       if ('name' in body) next.name = text(body.name, 'Name', 60);
       if ('prize' in body) next.prize = text(body.prize, 'Prize', 40, false);
       if ('matches' in body) next.matches = cleanBracket(b.size, body.matches, slots);
+      if ('edits' in body) next.matches = applyEdits(next.matches, body.edits, slots);
       if ('status' in body) {
         if (body.status !== 'draft' && body.status !== 'open' && body.status !== 'live') throw new InputError('Set the battle to draft, open or live.');
         if (body.status === 'open' && hasResults(next.matches)) throw new InputError('Undo the results before reopening entries.');
@@ -247,6 +294,15 @@ export const handleBattles: Handler = async (ctx) => {
       return withStatus({ ...b, matches: buildBracket(b.size, drawn.map((e) => fighter(e.name, e.slot, slots))) });
     }
 
+    if (action === 'roll') {
+      const ready = playableMatches(b.matches);
+      if (ready.length === 0) throw new InputError('No match is waiting to be played. A match needs both its players first.');
+      // Rolling again moves on from the match the last roll chose, when there is another to move to.
+      const others = ready.filter((x) => x.id !== b.upNext);
+      const from = others.length ? others : ready;
+      return { ...b, upNext: from[randomInt(from.length)].id };
+    }
+
     // decide | reset
     let match = b.matches.find((x) => x.id === body.matchId);
     if (!match) throw new InputError('No such match.');
@@ -267,7 +323,10 @@ export const handleBattles: Handler = async (ctx) => {
   const { battle, before } = result;
   if (action === 'delete') logActivity(ctx.actor, `Deleted the battle "${battle.name}"`);
   else if (action === 'draw') logActivity(ctx.actor, `Drew the bracket for "${battle.name}" from ${battle.entrants.length} entries`);
-  else if (battle.status !== before.status) {
+  else if (action === 'roll') {
+    const chosen = battle.matches.find((x) => x.id === battle.upNext);
+    if (chosen && battle.status === 'live') sendChat(`The roll picks the next match in ${battle.name}: ${chosen.player1.name} against ${chosen.player2.name}.`);
+  } else if (battle.status !== before.status) {
     if (battle.status === 'complete') {
       const champion = championOf(battle.matches);
       logActivity(ctx.actor, `"${battle.name}" finished: ${champion?.name} won`);

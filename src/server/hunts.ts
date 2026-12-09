@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { randomInt } from 'node:crypto';
+
 import { formatCount, formatMoney } from '@/lib/format';
 import { closestGuess, HUNT_STATUSES } from '@/lib/hunt';
 import type { Bonus, Guess, Hunt, HuntStatus } from '@/lib/types';
@@ -22,6 +24,7 @@ import { read, update } from './store';
  *   GET  /api/admin/hunts               { hunts }
  *   POST /api/admin/hunts               { name, startBalance, guessing, guessPrize }
  *   POST /api/admin/hunts/<id>          any of: name, startBalance, status, bonuses, guessing, guessPrize
+ *   POST /api/admin/hunts/<id>/roll     while opening: chance picks which unopened bonus is next
  *   POST /api/admin/hunts/<id>/delete
  */
 
@@ -73,6 +76,8 @@ function huntFrom(body: Record<string, unknown>, current: Hunt, slots: SlotIndex
     next.finishedAt = null;
     if (!next.winner?.paid) next.winner = null;
   }
+  // A roll stands only while the hunt is being opened and the bonus it chose is still shut.
+  next.upNext = status === 'opening' && next.bonuses.some((b) => b.id === next.upNext && b.payout === null) ? next.upNext : null;
   return next;
 }
 
@@ -161,14 +166,16 @@ export const handleHunts: Handler = async (ctx) => {
     return json(200, { hunt: hunts[0], hunts });
   }
 
-  m = /^\/api\/admin\/hunts\/([\w-]+)(\/delete)?$/.exec(path);
+  m = /^\/api\/admin\/hunts\/([\w-]+)(?:\/(delete|roll))?$/.exec(path);
   if (m) {
     needPost(ctx);
-    const [, id, remove] = m;
+    const [, id, action] = m;
+    const remove = action === 'delete';
     const slots = await slotIndex();
     let saved: Hunt | null = null;
     let before: HuntStatus | null = null;
     let pay: { name: string; berries: number } | null = null;
+    let rolled: Bonus | null = null;
     const hunts = await update<Hunt[]>(
       TABLE,
       (list) => {
@@ -179,6 +186,18 @@ export const handleHunts: Handler = async (ctx) => {
           return list.filter((_, j) => j !== i);
         }
         before = list[i].status;
+        if (action === 'roll') {
+          const h = list[i];
+          if (h.status !== 'opening') throw new InputError('Switch the hunt to Opening before rolling for the next bonus.', 409);
+          const shut = h.bonuses.filter((b) => b.payout === null);
+          if (shut.length === 0) throw new InputError('Every bonus has been opened.');
+          // Rolling again moves on from the bonus the last roll chose, when there is another to move to.
+          const others = shut.filter((b) => b.id !== h.upNext);
+          const from = others.length ? others : shut;
+          rolled = from[randomInt(from.length)];
+          list[i] = saved = { ...h, upNext: rolled.id };
+          return list;
+        }
         const next = huntFrom(body, list[i], slots);
         // Claim the prize inside the write, so two saves cannot both pay it.
         if (next.winner && next.winner.paid === 0 && next.guessPrize > 0) {
@@ -197,6 +216,8 @@ export const handleHunts: Handler = async (ctx) => {
         console.error('[hunts] could not pay the guess prize', err),
       );
     }
+    const chosen = rolled as Bonus | null;
+    if (chosen) sendChat(`The roll picks bonus ${hunt.bonuses.findIndex((b) => b.id === chosen.id) + 1} of ${hunt.bonuses.length} in ${hunt.name}: ${chosen.game} is opened next.`);
     if (remove) logActivity(ctx.actor, `Deleted the hunt "${hunt.name}"`);
     else if (before !== hunt.status) {
       logActivity(ctx.actor, `Moved the hunt "${hunt.name}" to ${hunt.status}`);

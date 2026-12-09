@@ -4,17 +4,37 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { Bracket, type BracketHandlers } from '@/components/Bracket';
 import { api } from '@/components/client';
-import { BRACKET_SIZES, championOf, currentMatch, decideMatch, decidedCount, resetMatch, seedPlace, seedsOf, setMultiplier, updatePlayer } from '@/lib/bracket';
+import { SlotThumb } from '@/components/SlotPicker';
+import {
+  BRACKET_SIZES,
+  championOf,
+  currentMatch,
+  decideMatch,
+  decidedCount,
+  matchEdits,
+  matchReady,
+  matchScored,
+  mergeMatches,
+  playableMatches,
+  resetMatch,
+  seedPlace,
+  seedsOf,
+  setMultiplier,
+  tidy,
+  updatePlayer,
+  type MatchEdit,
+} from '@/lib/bracket';
 import type { Battle, BattleStatus, Fighter, Match } from '@/lib/types';
 import { Card, Field, Loading, Pill, Problem, SaveStatus, Segmented, Stat, useAction, useAutosave, useLoad } from './ui';
 
 /**
  * Slot battles. Create a bracket, then run it from the chart itself: type the
- * first-round names and pick each player's Roobet slot in the cards (or open
+ * first-round names and pick each player's slot in the cards (or open
  * entries on the site and draw the bracket from them), publish, enter both
- * multipliers per match and decide it. Undoing a result clears every round it
- * fed. Everything saves by itself; the server re-checks the whole bracket on
- * every save.
+ * multipliers per match and it decides itself. Undoing a result clears every
+ * round it fed. Everything saves by itself, and only what changed is sent: the
+ * streamer and a mod can both have the bracket open, and the page looks at the
+ * server every few seconds to show what the other has typed.
  */
 
 type Answer = { battle?: Battle; battles: Battle[] };
@@ -124,70 +144,170 @@ function NewBattle({ onCreated }: { onCreated: (res: Answer) => void }) {
 }
 
 type Draft = { name: string; prize: string; matches: Match[] };
+type Changes = { name?: string; prize?: string; edits?: MatchEdit[] };
+
+const draftOf = (b: Battle): Draft => ({ name: b.name, prize: b.prize, matches: b.matches });
+const sameText = (a: string, b: string) => tidy(a) === tidy(b);
+
+/** What `now` changes in `then`: the body of a save, empty when they agree. */
+function changesIn(then: Draft, now: Draft): Changes {
+  const out: Changes = {};
+  if (!sameText(then.name, now.name)) out.name = now.name;
+  if (!sameText(then.prize, now.prize)) out.prize = now.prize;
+  const edits = matchEdits(then.matches, now.matches);
+  if (edits.length) out.edits = edits;
+  return out;
+}
+
+/** This page's draft brought up to the server's battle: what was not changed here since `seen` follows the server. */
+function caughtUp(seen: Draft, mine: Draft, theirs: Battle): Draft {
+  const line = (was: string, typed: string, stored: string) => (!sameText(was, typed) || sameText(stored, typed) ? typed : stored);
+  const next: Draft = {
+    name: line(seen.name, mine.name, theirs.name),
+    prize: line(seen.prize, mine.prize, theirs.prize),
+    matches: mergeMatches(seen.matches, mine.matches, theirs.matches),
+  };
+  return JSON.stringify(next) === JSON.stringify(mine) ? mine : next;
+}
+
+/** A match with both multipliers in decides itself this long after the last one was typed. */
+const DECIDE_AFTER = 3000;
+/** With only one multiplier in, it stops waiting for the other after this long: the page that types it decides. */
+const DECIDE_GIVE_UP = 20_000;
+/** How often the page looks at the server, for entries from chat and for what a mod has typed. */
+const LOOK_EVERY = 4000;
+/** How long after its own save the page leaves the server alone (the store trusts a read for a second). */
+const SETTLE_MS = 1500;
 
 function Editor({ battle, onList, onDeleted }: { battle: Battle; onList: (battles: Battle[]) => void; onDeleted: (battles: Battle[]) => void }) {
-  const [t, setT] = useState<Draft>({ name: battle.name, prize: battle.prize, matches: battle.matches });
+  const [t, setT] = useState<Draft>(() => draftOf(battle));
   const [status, setStatus] = useState(battle.status);
   const [entrants, setEntrants] = useState(battle.entrants);
+  const [upNext, setUpNext] = useState(battle.upNext ?? null);
   const [paste, setPaste] = useState<string | null>(null);
   const [saveError, setSaveError] = useState('');
   const action = useAction();
   const latest = useRef(t);
   latest.current = t;
+  /** The server's copy this page was last in step with. A save sends only what differs from it. */
+  const seen = useRef<Draft>(draftOf(battle));
+  /** Counts what this page sends and hears back, so a look at the server that crossed one is thrown away. */
+  const stamp = useRef(0);
+  /** When this page last heard back about something it sent. */
+  const heard = useRef(0);
   const path = `${API}/${battle.id}`;
 
-  /** Take what the server says about this battle that is not being typed here. */
-  const adopt = (res: Answer) => {
+  /**
+   * Take the server's battle. `since` is the draft it answers (what was just
+   * sent), or the copy last seen: whatever was typed after that stays.
+   */
+  const adopt = (res: Answer, since: Draft = seen.current) => {
     onList(res.battles);
-    if (res.battle) {
-      setStatus(res.battle.status);
-      setEntrants(res.battle.entrants);
+    const b = res.battle ?? res.battles.find((x) => x.id === battle.id);
+    if (!b) return;
+    setStatus(b.status);
+    setEntrants(b.entrants);
+    setUpNext(b.upNext ?? null);
+    seen.current = draftOf(b);
+    setT((cur) => caughtUp(since, cur, b));
+  };
+  const adoptRef = useRef(adopt);
+  adoptRef.current = adopt;
+
+  /** Send something and take the answer, with the stamp moved on either side of it. */
+  const send = async (url: string, body: unknown, since?: Draft) => {
+    stamp.current += 1;
+    try {
+      adopt(await api<Answer>(url, body), since);
+    } finally {
+      stamp.current += 1;
+      heard.current = Date.now();
     }
   };
 
-  const saveState = useAutosave(t, async (value) => {
-    try {
-      const res = await api<Answer>(path, value);
-      setSaveError('');
-      adopt(res);
-      // The server settles the bracket and adds the slot art: take its copy if
-      // it differs and nothing was typed in the meantime.
-      const settled = res.battle?.matches;
-      if (settled && latest.current === value && JSON.stringify(settled) !== JSON.stringify(value.matches)) {
-        setT((cur) => (cur === value ? { ...cur, matches: settled } : cur));
+  const saveState = useAutosave(
+    t,
+    async (value) => {
+      const body = changesIn(seen.current, value);
+      if (Object.keys(body).length === 0) return;
+      try {
+        await send(path, body, value);
+        setSaveError('');
+      } catch (err) {
+        setSaveError(err instanceof Error ? err.message : 'Could not save.');
+        throw err;
       }
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Could not save.');
-      throw err;
-    }
-  });
+    },
+    700,
+    (value) => Object.keys(changesIn(seen.current, value)).length > 0,
+  );
 
-  // While entries are open, viewers keep arriving: look again every few seconds.
+  // Viewers keep entering, and a mod may be typing multipliers into this same
+  // bracket: look at the server every few seconds and take in what changed.
   useEffect(() => {
-    if (status !== 'open') return;
     const id = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      // On a host with several copies of the site, a read can be a second behind
+      // a write made through another copy: straight after a save, wait for the next look.
+      if (Date.now() - heard.current < SETTLE_MS) return;
+      const at = stamp.current;
       api<Answer>(API).then(
         (res) => {
-          const mine = res.battles.find((b) => b.id === battle.id);
-          if (mine) setEntrants(mine.entrants);
+          if (stamp.current === at) adoptRef.current(res);
         },
         () => {},
       );
-    }, 8000);
+    }, LOOK_EVERY);
     return () => clearInterval(id);
-  }, [status, battle.id]);
+  }, []);
 
   const edit = (fn: (matches: Match[]) => Match[]) => setT((cur) => ({ ...cur, matches: fn(cur.matches) }));
+
+  // A match is over once both multipliers are in. It is decided a few seconds
+  // after the last one was typed here, so nobody has to press anything and the
+  // stream widget moves on. An undone match waits until a multiplier changes.
+  // `due` holds when each match's multipliers were last typed on this page; if
+  // the other multiplier is someone else's and has not arrived yet, the match
+  // waits a little for it.
+  const due = useRef(new Map<string, number>());
+  const arm = (id: string) => due.current.set(id, Date.now());
+  const disarm = (id: string) => due.current.delete(id);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = Date.now();
+      for (const [id, typedAt] of due.current) {
+        const m = latest.current.matches.find((x) => x.id === id);
+        if (!m || m.winner || now - typedAt > DECIDE_GIVE_UP) due.current.delete(id);
+        else if (now - typedAt >= DECIDE_AFTER && matchReady(m) && matchScored(m)) {
+          due.current.delete(id);
+          setT((cur) => ({ ...cur, matches: decideMatch(cur.matches, id) }));
+        }
+      }
+    }, 500);
+    return () => clearInterval(timer);
+  }, []);
+
   const handlers: BracketHandlers = {
     onPlayer: (id, which, patch) => edit((all) => updatePlayer(all, id, which, patch)),
-    onMult: (id, which, value) => edit((all) => setMultiplier(all, id, which, value)),
-    onDecide: (id) => edit((all) => decideMatch(all, id)),
-    onReset: (id) => edit((all) => resetMatch(all, id)),
+    onMult: (id, which, value) => {
+      edit((all) => setMultiplier(all, id, which, value));
+      arm(id);
+    },
+    onDecide: (id) => {
+      disarm(id);
+      edit((all) => decideMatch(all, id));
+    },
+    onReset: (id) => {
+      disarm(id);
+      edit((all) => resetMatch(all, id));
+    },
   };
 
   const seeds = seedsOf(t.matches);
   const filled = seeds.filter((p) => p.name.trim()).length;
-  const next = currentMatch(t.matches);
+  const next = currentMatch(t.matches, upNext);
+  const rolled = next !== null && next.id === upNext;
+  const toPlay = playableMatches(t.matches).length;
   const champion = championOf(t.matches);
   const anyDecided = t.matches.some((m) => m.winner);
 
@@ -225,14 +345,15 @@ function Editor({ battle, onList, onDeleted }: { battle: Battle; onList: (battle
     setPaste(null);
   };
 
-  const setTo = (to: 'draft' | 'open' | 'live') => action.run(async () => adopt(await api<Answer>(path, { ...latest.current, status: to })));
-
-  const draw = () =>
-    action.run(async () => {
-      const res = await api<Answer>(`${path}/draw`, {});
-      adopt(res);
-      if (res.battle) setT((cur) => ({ ...cur, matches: res.battle!.matches }));
+  // The stage changes at once, along with whatever is typed and not saved yet.
+  const setTo = (to: 'draft' | 'open' | 'live') =>
+    action.run(() => {
+      const value = latest.current;
+      return send(path, { ...changesIn(seen.current, value), status: to }, value);
     });
+
+  const draw = () => action.run(() => send(`${path}/draw`, {}));
+  const roll = () => action.run(() => send(`${path}/roll`, {}));
 
   return (
     <>
@@ -275,7 +396,7 @@ function Editor({ battle, onList, onDeleted }: { battle: Battle; onList: (battle
         <div className="adm-stats">
           <Stat label="Players" value={`${filled} / ${battle.size}`} tone={filled === battle.size ? 'up' : undefined} />
           <Stat label="Decided" value={`${decidedCount(t.matches)} / ${t.matches.length}`} />
-          <Stat label="Up Next" value={next ? `${next.player1.name} v ${next.player2.name}` : '–'} />
+          <Stat label={rolled ? 'Up Next, by the Roll' : 'Up Next'} value={next ? `${next.player1.name} v ${next.player2.name}` : '–'} />
           <Stat label="Champion" value={champion ? champion.name : '–'} tone={champion ? 'gold' : undefined} />
         </div>
         <Problem text={saveError || action.error} />
@@ -306,14 +427,17 @@ function Editor({ battle, onList, onDeleted }: { battle: Battle; onList: (battle
               <ul className="adm-log adm-log--scroll">
                 {entrants.map((e) => (
                   <li key={e.name}>
-                    <span>
-                      <b>{e.name}</b>: {e.slot}
+                    <span className="adm-entry">
+                      <SlotThumb name={e.slot} src={e.image} />
+                      <span>
+                        <b>{e.name}</b>: {e.slot}
+                      </span>
                     </span>
                     <button
                       type="button"
                       className="adm-btn"
                       disabled={action.busy}
-                      onClick={() => action.run(async () => adopt(await api<Answer>(`${path}/entrants`, { remove: e.name })))}
+                      onClick={() => action.run(() => send(`${path}/entrants`, { remove: e.name }))}
                     >
                       Remove
                     </button>
@@ -329,6 +453,11 @@ function Editor({ battle, onList, onDeleted }: { battle: Battle; onList: (battle
         title="Bracket"
         aside={
           <span className="adm-card-tools">
+            {toPlay > 0 && (
+              <button type="button" className="adm-btn adm-btn--go" disabled={action.busy} title="Chance picks which waiting match you play next" onClick={roll}>
+                {rolled ? 'Roll again' : 'Roll random'}
+              </button>
+            )}
             <button type="button" className="adm-btn" onClick={() => setPaste((p) => (p === null ? '' : null))}>
               {paste === null ? 'Paste names' : 'Cancel'}
             </button>
@@ -347,10 +476,12 @@ function Editor({ battle, onList, onDeleted }: { battle: Battle; onList: (battle
           </div>
         )}
         <p className="adm-quiet">
-          Type names into the first round and pick each player&apos;s slot under their name. Enter both multipliers, then decide the winner:
-          they move on with their slot, which you can change in the next round if they play a different one.
+          Type names into the first round and pick each player&apos;s slot under their name. Enter both multipliers and the match decides
+          itself a few seconds later (press Enter to decide at once): the winner moves on with their slot, which you can change in the next
+          round. Two people can have this open together, and each sees what the other types.
+          {rolled && next ? ` The roll chose ${next.player1.name} v ${next.player2.name} to play next.` : ''}
         </p>
-        <Bracket matches={t.matches} handlers={handlers} />
+        <Bracket matches={t.matches} handlers={handlers} upNext={upNext} />
       </Card>
 
       <Card title="Delete">

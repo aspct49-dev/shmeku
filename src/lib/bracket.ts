@@ -122,9 +122,83 @@ export function championOf(matches: Match[]): Fighter | null {
   return final ? winnerOf(final) : null;
 }
 
-/** The next match to play: the earliest with both players and no result. */
-export const currentMatch = (matches: Match[]) =>
-  [...matches].sort((a, b) => a.round - b.round || a.position - b.position).find((m) => !m.winner && matchReady(m)) ?? null;
+/** Every match that can be played now: both players in, no result yet. */
+export const playableMatches = (matches: Match[]) => matches.filter((m) => !m.winner && matchReady(m));
+
+/**
+ * The next match to play: the one a roll chose (`rolled`, the battle's
+ * `upNext`) while it can still be played, else the earliest with both players
+ * and no result.
+ */
+export const currentMatch = (matches: Match[], rolled?: string | null) =>
+  playableMatches(matches).find((m) => m.id === rolled) ??
+  playableMatches(matches).sort((a, b) => a.round - b.round || a.position - b.position)[0] ??
+  null;
+
+/* --------------------------------------------- two people on one bracket */
+
+/** One match's changes: only the fields named are touched. */
+export type MatchEdit = {
+  id: string;
+  player1?: { name: string; slot: string };
+  player2?: { name: string; slot: string };
+  mult1?: number | null;
+  mult2?: number | null;
+  winner?: 'p1' | 'p2' | null;
+};
+
+/** Text as the server keeps it: one space between words, none around them. */
+export const tidy = (s: string) => s.replace(/\s+/g, ' ').trim();
+const samePlayer = (a: Fighter, b: Fighter) => tidy(a.name) === tidy(b.name) && tidy(a.slot) === tidy(b.slot);
+
+/** What `now` changes in `then`, match by match and field by field: the body of a save. */
+export function matchEdits(then: Match[], now: Match[]): MatchEdit[] {
+  const before = new Map(then.map((m) => [m.id, m]));
+  const out: MatchEdit[] = [];
+  for (const m of now) {
+    const was = before.get(m.id);
+    if (!was) continue;
+    const edit: MatchEdit = { id: m.id };
+    if (!samePlayer(was.player1, m.player1)) edit.player1 = { name: m.player1.name, slot: m.player1.slot };
+    if (!samePlayer(was.player2, m.player2)) edit.player2 = { name: m.player2.name, slot: m.player2.slot };
+    if (was.mult1 !== m.mult1) edit.mult1 = m.mult1;
+    if (was.mult2 !== m.mult2) edit.mult2 = m.mult2;
+    if (was.winner !== m.winner) edit.winner = m.winner;
+    if (Object.keys(edit).length > 1) out.push(edit);
+  }
+  return out;
+}
+
+/**
+ * The streamer and a mod can run one bracket from two browsers. `mine` is this
+ * browser's copy, `seen` the server's copy it was last in step with, `theirs`
+ * the server's copy now. Whatever was not changed here since `seen` follows
+ * the server, so the other person's multipliers appear; whatever was changed
+ * here stays as typed and is saved next. Settled, so the mix can stand.
+ */
+export function mergeMatches(seen: Match[], mine: Match[], theirs: Match[]): Match[] {
+  const was = new Map(seen.map((m) => [m.id, m]));
+  const here = new Map(mine.map((m) => [m.id, m]));
+  return settle(
+    theirs.map((s) => {
+      const b = was.get(s.id);
+      const l = here.get(s.id);
+      if (!b || !l) return s;
+      // A first-round name the server only tidied keeps its spaces here, so a word being typed is not cut short.
+      const typing = s.round === 0 && !s.winner;
+      const side = (key: 'player1' | 'player2'): Fighter =>
+        !samePlayer(b[key], l[key]) ? l[key] : typing && tidy(s[key].name) === tidy(l[key].name) ? { ...s[key], name: l[key].name } : s[key];
+      return {
+        ...s,
+        player1: side('player1'),
+        player2: side('player2'),
+        mult1: b.mult1 === l.mult1 ? s.mult1 : l.mult1,
+        mult2: b.mult2 === l.mult2 ? s.mult2 : l.mult2,
+        winner: b.winner === l.winner ? s.winner : l.winner,
+      };
+    }),
+  );
+}
 
 export function roundLabel(round: number, rounds: number): string {
   const fromEnd = rounds - 1 - round;

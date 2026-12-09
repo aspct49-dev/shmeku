@@ -194,7 +194,9 @@ function Runner({ game, bet, setBet, adopt, onDeleted }: { game: Game; bet: stri
   const live = game.status === 'live';
   const waiting = game.pool.length;
   const line = findLine(game.squares);
-  const next = live ? nextSquare(game.squares) : null;
+  const next = live ? nextSquare(game.squares, game.upNext) : null;
+  const toPlay = live ? game.squares.filter(squareWaiting).length : 0;
+  const rolled = next !== null && game.upNext === next.index;
   const toFill = game.squares.filter((s) => !s.player || squareMissed(s)).length;
   const untouched = game.squares.every((s) => !s.paid && s.payout === null && s.replaced.length === 0 && (s.paidOut?.length ?? 0) === 0);
   const winners = lineNames(game);
@@ -214,6 +216,11 @@ function Runner({ game, bet, setBet, adopt, onDeleted }: { game: Game; bet: stri
             {live && toFill > 0 && (
               <button type="button" className="adm-btn adm-btn--go" disabled={action.busy || waiting === 0} title={waiting === 0 ? 'Nobody is waiting for a square' : undefined} onClick={() => send('fill')}>
                 Fill empty squares
+              </button>
+            )}
+            {live && !line && toPlay > 0 && (
+              <button type="button" className="adm-btn adm-btn--go" disabled={action.busy} title="Chance picks which waiting square you play next" onClick={() => send('roll')}>
+                {rolled ? 'Roll again' : 'Roll random'}
               </button>
             )}
             {game.status !== 'complete' && (
@@ -242,7 +249,7 @@ function Runner({ game, bet, setBet, adopt, onDeleted }: { game: Game; bet: stri
         </div>
         <p className="adm-quiet">
           {game.status === 'open' && (waiting ? `${count(waiting)} waiting. Draw the board when you are ready: nine are picked at random, the rest stay in the pool.` : 'Nobody has entered yet. Entries show here as chat sends them.')}
-          {live && (next ? `Up next: square ${next.index + 1}, ${next.player?.name} on ${next.player?.slot}.` : 'No square is waiting to be played.')}
+          {live && (next ? `${rolled ? 'The roll chose' : 'Up next:'} square ${next.index + 1}, ${next.player?.name} on ${next.player?.slot}.` : 'No square is waiting to be played.')}
           {game.status === 'complete' && (winners.length ? `Bingo: ${listed(winners)} completed the line.` : 'Ended without a line.')}
           {game.status === 'complete' && game.completedAt ? ` Finished ${when(game.completedAt)}.` : ''}
           {(game.linePaidOut?.length ?? 0) > 0 && ` Line Berries sent: ${listed((game.linePaidOut ?? []).map((p) => `${count(p.berries)} to ${p.name}`))}.`}
@@ -262,7 +269,8 @@ function Runner({ game, bet, setBet, adopt, onDeleted }: { game: Game; bet: stri
         >
           <p className="adm-quiet">
             Type what each bonus paid and save it. The bet above is used for every square until you change it. A miss is replaced from the pool
-            straight away; if nobody is waiting, the square keeps showing the miss until you replace it.
+            straight away; if nobody is waiting, the square keeps showing the miss until you replace it. Squares are played in order unless
+            you press Roll random, which leaves the next one to chance.
           </p>
           <ol className="bg-board">
             {game.squares.map((s) => (
@@ -452,7 +460,7 @@ function AddEntry({ busy, send }: { busy: boolean; send: Send }) {
       </Field>
       <div className="adm-field">
         <span>Slot</span>
-        <SlotPicker value={slot} onChange={setSlot} placeholder="Search Roobet's slots" ariaLabel="The slot to enter with" required />
+        <SlotPicker value={slot} onChange={setSlot} placeholder="Search slots" ariaLabel="The slot to enter with" required />
       </div>
       <div className="adm-form-actions">
         <button type="submit" className="adm-btn" disabled={busy}>

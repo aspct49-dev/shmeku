@@ -23,7 +23,7 @@ export type ProviderEntry = {
   userId: string | null;
   name: string;
   avatar: string | null;
-  /** Always a title from the Roobet catalogue: the provider comes from it. */
+  /** Always a title from the slot catalogue: the provider comes from it. */
   slot: string;
   provider: string;
   image: string | null;
@@ -47,6 +47,8 @@ export type ProviderRound = {
   winner: number | null;
   /** True when the crews were level on everything and an admin chose the winner. */
   picked: boolean;
+  /** The player a roll chose to be played next, as places in `teams` and `members`. Null or missing: they are played in order. */
+  upNext?: { team: number; member: number } | null;
 };
 
 /** Berries the site paid, and to whom. Kept so nobody is paid twice for one battle. */
@@ -112,8 +114,18 @@ export function leaders(round: ProviderRound): number[] {
   return marks.filter((m) => level(m.score, top.score) && level(m.best, top.best)).map((m) => m.i);
 }
 
-/** The member whose bonus is played next in a round: crew by crew, top to bottom. */
+/** Every member of a round whose bonus has not been played yet. */
+export function membersToPlay(round: ProviderRound): { team: number; member: number }[] {
+  return round.teams.flatMap((t, team) => t.members.flatMap((m, member) => (m.payout === null ? [{ team, member }] : [])));
+}
+
+/**
+ * The member whose bonus is played next in a round: the one a roll chose while
+ * their bonus is still to play, else crew by crew, top to bottom.
+ */
 export function nextMember(round: ProviderRound): { team: number; member: number } | null {
+  const rolled = round.upNext;
+  if (rolled && round.teams[rolled.team]?.members[rolled.member]?.payout === null) return { team: rolled.team, member: rolled.member };
   for (let t = 0; t < round.teams.length; t++) {
     const m = round.teams[t].members.findIndex((x) => x.payout === null);
     if (m >= 0) return { team: t, member: m };

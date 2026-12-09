@@ -79,7 +79,7 @@ export function BattleBracket({ battle, start }: { battle: Battle; start: number
   const height = LABEL_H + first * cardH + (first - 1) * g.gap;
 
   const champion = championOf(battle.matches);
-  const live = currentMatch(battle.matches)?.id ?? null;
+  const live = currentMatch(battle.matches, battle.upNext)?.id ?? null;
   const matches = battle.matches.filter((m) => m.round >= start);
 
   const wires = matches
