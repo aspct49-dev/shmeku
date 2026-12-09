@@ -435,7 +435,8 @@ html[data-season='christmas'] .hero {
  * The month's standings, hung in the sky to the left of the flag. The picture
  * is set a little wider than the card and held to its bottom right corner, so
  * the mast stands just past the middle and the roll has the open sky; where
- * the card is taller than the picture, the sky's own blue carries on above it.
+ * the card is taller than that, the picture grows to cover it, so no band of
+ * plain colour ever shows above it.
  */
 .hm-bounty {
   padding-top: 96px;
@@ -451,14 +452,16 @@ html[data-season='christmas'] .hero {
 }
 .hm-bounty-sky {
   position: absolute;
-  inset: 0;
+  right: 0;
+  bottom: 0;
   z-index: -1;
-  background: url('/art/flag.webp') right bottom / 116% auto no-repeat;
+  width: 116%;
+  min-height: 100%;
+  aspect-ratio: 16 / 9;
+  background: url('/art/flag.webp') right bottom / cover no-repeat;
 }
 /* The season's flag, at every width: only the picture changes, not how it is placed. */
 html[data-season='christmas'] .hm-bounty-sky {
-  /* The colour is the top edge of the picture, for the part of a tall card the picture does not reach. */
-  background-color: #10256f;
   background-image: url('/art/flag-christmas.webp');
 }
 .hm-bounty-body {
@@ -1516,6 +1519,8 @@ html[data-season='christmas'] .hm-bounty-sky {
   }
   .hm-bounty-sky {
     position: static;
+    width: auto;
+    min-height: 0;
     aspect-ratio: 16 / 7;
     border-bottom: var(--line) solid var(--ink);
     background: url('/art/flag.webp') 82% 22% / cover no-repeat;
