@@ -57,9 +57,9 @@
 
 /* A season's painting of the scene has its own pennant height (lib/season.ts). */
 html[data-season='christmas'] .hero {
-  --pennant: 0.48;
-  /* The top of its pink snow sky. */
-  background: #c473a8;
+  --pennant: 0.5;
+  /* The violet at the top of its sunrise sky. */
+  background: #5a3ea7;
 }
 
 /* The wordmark in the same patch of sky. It is 3.07 times as wide as it is
