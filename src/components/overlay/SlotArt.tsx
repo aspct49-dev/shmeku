@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 
 /**
  * A slot's picture at whatever size the overlay gives it, or its first letter
- * when there is none or it will not load. The art sits on the casinos' image
+ * when there is none or it will not load (the bingo board, which has the room,
+ * shows the title in place of the letter). The art sits on the casinos' image
  * hosts, so it is a plain <img>, loaded at once: an overlay is always in view.
  */
 export function SlotArt({ name, src, className = '' }: { name: string; src?: string | null; className?: string }) {
@@ -21,6 +22,7 @@ export function SlotArt({ name, src, className = '' }: { name: string; src?: str
     return (
       <span className={`ov-art ov-art--blank ${className}`} aria-hidden>
         {name.trim().charAt(0).toUpperCase()}
+        <b>{name}</b>
       </span>
     );
   return (

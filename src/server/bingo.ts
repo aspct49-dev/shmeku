@@ -28,7 +28,7 @@ import { read, update } from './store';
  *   POST /api/admin/bingo/<id>                any of those six
  *   POST /api/admin/bingo/<id>/draw           nine entries, at random, onto the board
  *   POST /api/admin/bingo/<id>/fill           empty and missed squares take someone from the pool
- *   POST /api/admin/bingo/<id>/roll           chance picks which waiting square is played next
+ *   POST /api/admin/bingo/<id>/roll           roll again: chance picks a different waiting square to play next
  *   POST /api/admin/bingo/<id>/add            { name, slot }   an entry typed in by hand
  *   POST /api/admin/bingo/<id>/remove         { name }         out of the pool
  *   POST /api/admin/bingo/<id>/result         { square, bet, payout }   paid, or missed and replaced
@@ -40,6 +40,11 @@ import { read, update } from './store';
  *
  * status: open (taking entries, no board) → live (the board is drawn; entries
  * still go into the pool) → complete. One bingo is open or live at a time.
+ *
+ * The square played next is always chance's pick. Whenever a change to the
+ * board leaves no pick standing (the board is drawn, the picked square gets
+ * its result or a new holder), the next one is rolled there and then, and the
+ * time of the roll is kept so the widget and the admin's board can play it out.
  *
  * Berries (`squareBerries`, `lineBerries`) are claimed inside the store write
  * and recorded on the square or the bingo, so a result that is undone and put
@@ -224,6 +229,34 @@ function complete(b: Bingo, fx: Effects) {
   fx.log.push(`Bingo in "${b.name}": ${listed(names)} completed the line`);
 }
 
+/* ------------------------------------------------------------------- rolls */
+
+/** The actions that change the board, after which a square must stand picked. */
+const BOARD_ACTIONS = new Set(['draw', 'fill', 'result', 'undo', 'replace', 'clear', 'reopen']);
+
+/**
+ * Chance picks which waiting square is played next, and the time of it is kept
+ * so the roll can be played out on screen. `not` is the square to move on from
+ * when rolling again. False when no square is waiting.
+ */
+function rollNext(b: Bingo, fx: Effects, not: number | null = null): boolean {
+  const waiting = b.squares.filter(squareWaiting);
+  if (waiting.length === 0) return false;
+  const others = waiting.filter((s) => s.index !== not);
+  const from = others.length ? others : waiting;
+  const chosen = from[randomInt(from.length)];
+  b.upNext = chosen.index;
+  b.rolledAt = Date.now();
+  const whose = `@${chosen.player?.name}'s ${chosen.player?.slot}`;
+  // With one square waiting there was nothing to roll for.
+  fx.say.push(
+    waiting.length > 1
+      ? `The roll lands on square ${chosen.index + 1} in ${b.name}: ${whose} is up next.`
+      : `Up next in ${b.name}: ${whose}, on square ${chosen.index + 1}.`,
+  );
+  return true;
+}
+
 /* ------------------------------------------------------------------- chat */
 
 // "!bingo sweet bonanza" enters the bingo that is running with the closest
@@ -329,7 +362,7 @@ export const handleBingo: Handler = async (ctx) => {
   // The catalogue is read before the write, which must not wait on a file.
   const picked = action === 'add' ? await slotFor(body.slot) : null;
 
-  const result = await change(id, ctx.actor, (b, fx, list) => {
+  const act = (b: Bingo, fx: Effects, list: Bingo[]): Bingo | null => {
     if (action === 'delete') {
       fx.log.push(`Deleted the bingo "${b.name}"`);
       return null;
@@ -397,15 +430,8 @@ export const handleBingo: Handler = async (ctx) => {
     }
 
     if (action === 'roll') {
-      const waiting = b.squares.filter(squareWaiting);
-      if (waiting.length === 0) throw new InputError('No square is waiting to be played. Fill the empty squares first.');
       // Rolling again moves on from the square the last roll chose, when there is another to move to.
-      const others = waiting.filter((s) => s.index !== b.upNext);
-      const from = others.length ? others : waiting;
-      const chosen = from[randomInt(from.length)];
-      b.upNext = chosen.index;
-      b.rolledAt = Date.now();
-      fx.say.push(`The roll lands on square ${chosen.index + 1} in ${b.name}: @${chosen.player?.name}'s ${chosen.player?.slot} is up next.`);
+      if (!rollNext(b, fx, b.upNext ?? null)) throw new InputError('No square is waiting to be played. Fill the empty squares first.');
       return b;
     }
 
@@ -504,6 +530,13 @@ export const handleBingo: Handler = async (ctx) => {
     seat(s, next);
     fx.say.push(old ? `@${next.name} takes @${old.name}'s square in ${b.name} with ${next.slot}.` : `@${next.name} takes a square in ${b.name} with ${next.slot}.`);
     return b;
+  };
+
+  const result = await change(id, ctx.actor, (b, fx, list) => {
+    const next = act(b, fx, list);
+    // No pick left standing on a board still being played: chance makes the next one now.
+    if (next && action && BOARD_ACTIONS.has(action) && next.status === 'live' && !next.squares.some((s) => s.index === next.upNext && squareWaiting(s))) rollNext(next, fx);
+    return next;
   });
 
   return json(200, action === 'delete' ? { bingos: result.bingos } : result);

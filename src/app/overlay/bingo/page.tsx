@@ -6,7 +6,7 @@ import { Who } from '@/components/Avatar';
 import { HOLD, readNumber, sizeOf, stillFresh, type Query } from '@/components/overlay/catalog';
 import { Chip, Frame, Head, SayInChat, longName, u } from '@/components/overlay/frame';
 import { SlotArt } from '@/components/overlay/SlotArt';
-import { BINGO_SIZE, findLine, nextSquare, paidCount, squareMissed, squareMultiplier, squareWaiting } from '@/lib/bingo';
+import { BINGO_SIZE, findLine, nextSquare, paidCount, rollPath, squareMissed, squareMultiplier, squareWaiting } from '@/lib/bingo';
 import { formatMult } from '@/lib/bracket';
 import { faceOf } from '@/lib/faces';
 import { allBingos } from '@/server/bingo';
@@ -27,33 +27,17 @@ const centre = (index: number) => ({
 const corner = (index: number) => ({ x: (index % 3) * (SQUARE.w + SQUARE.gap), y: Math.floor(index / 3) * (SQUARE.h + SQUARE.gap) });
 
 /**
- * How long after a roll the widget still plays it out. The page is fetched
- * every four seconds, so a roll is first seen up to four seconds old.
+ * How long after a roll the widget still draws it. The page is fetched every
+ * four seconds, so a roll is first seen up to four seconds old, and from then
+ * it takes up to eight to play: the frame must still be in the page when the
+ * last of it is showing. A refresh inside that time does not start it again,
+ * because the roll's own time names the animation.
  */
-const ROLL_SHOWN_MS = 12_000;
-/** The gold frame rests on the chosen square this long before the square's own red frame takes over. */
-const ROLL_REST_MS = 900;
-
-/**
- * The squares the rolling frame visits, ending on the one the roll chose, and
- * when it reaches each, in milliseconds from the start. It goes round the
- * squares still to be played in board order, quick at first and slowing to a
- * stop. Chance has already chosen by then, on the server: this only shows it.
- * The path is worked out from the roll's own time, so every fetch of the page
- * draws the same one and a refresh does not start the animation again.
- */
-function rollPath(waiting: number[], chosen: number, rolledAt: number): { index: number; at: number }[] {
-  const n = waiting.length;
-  const start = rolledAt % n;
-  const hops = Math.ceil(8 / n) * n + ((waiting.indexOf(chosen) - start + n) % n);
-  const path: { index: number; at: number }[] = [];
-  let at = 0;
-  for (let i = 0; i <= hops; i++) {
-    path.push({ index: waiting[(start + i) % n], at });
-    at += 80 + 320 * (i / hops) ** 2;
-  }
-  return path;
-}
+const ROLL_SHOWN_MS = 20_000;
+/** A beat before the frame sets off, so a result that came with the roll is seen first. */
+const ROLL_LEAD_MS = 1200;
+/** The gold frame flashes on the chosen square this long before the square's own red frame is left showing. */
+const ROLL_REST_MS = 1400;
 
 function listed(names: string[]): string {
   if (names.length < 2) return names.join('');
@@ -115,18 +99,21 @@ export default async function BingoOverlay({ searchParams }: { searchParams: Pro
 
   // A roll chose the next square: say so on it, and for a few seconds after the roll, play it out.
   const rolled = next !== null && bingo.upNext === next.index;
-  const waiting = bingo.squares.filter(squareWaiting).map((s) => s.index).sort((a, b) => a - b);
+  const waiting = bingo.squares.filter(squareWaiting).length;
   const rolledAt = bingo.rolledAt ?? 0;
   let roll: { name: string; frames: string; land: number; total: number } | null = null;
-  if (rolled && next && waiting.length > 1 && Date.now() - rolledAt < ROLL_SHOWN_MS) {
-    const path = rollPath(waiting, next.index, rolledAt);
-    const land = Math.round(path[path.length - 1].at);
-    const total = land + ROLL_REST_MS;
+  if (rolled && next && waiting > 1 && Date.now() - rolledAt < ROLL_SHOWN_MS) {
+    // Round the whole board and on to the chosen square, then five flashes where it stopped.
+    const path = rollPath(next.index, rolledAt);
+    const run = path[path.length - 1].at;
+    const total = run + ROLL_REST_MS;
     const at = (index: number) => `transform:translate(${u(corner(index).x)},${u(corner(index).y)})`;
+    const pct = (ms: number) => `${((ms / total) * 100).toFixed(2)}%`;
+    const flashes = Array.from({ length: 5 }, (_, i) => `${pct(run + ((i + 1) * ROLL_REST_MS) / 6)}{opacity:${i % 2 ? 1 : 0.2};${at(next.index)}}`);
     roll = {
       name: `ovg-roll-${rolledAt}`,
-      frames: `${path.map((p) => `${((p.at / total) * 100).toFixed(2)}%{opacity:1;${at(p.index)}}`).join('')}100%{opacity:0;${at(next.index)}}`,
-      land,
+      frames: `${path.map((p) => `${pct(p.at)}{opacity:1;${at(p.index)}}`).join('')}${flashes.join('')}100%{opacity:0;${at(next.index)}}`,
+      land: ROLL_LEAD_MS + run,
       total,
     };
   }
@@ -193,7 +180,7 @@ export default async function BingoOverlay({ searchParams }: { searchParams: Pro
           // Keyed on the roll, so rolling again starts the frame off afresh.
           <li key={roll.name} aria-hidden style={{ display: 'contents' }}>
             <style>{`@keyframes ${roll.name}{${roll.frames}}`}</style>
-            <span className="ovg-roll" style={{ width: u(SQUARE.w), height: u(SQUARE.h), animation: `${roll.name} ${roll.total}ms step-end both` }} />
+            <span className="ovg-roll" style={{ width: u(SQUARE.w), height: u(SQUARE.h), animation: `${roll.name} ${roll.total}ms step-end ${ROLL_LEAD_MS}ms forwards` }} />
           </li>
         )}
         {stroke && (

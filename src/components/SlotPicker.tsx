@@ -229,6 +229,7 @@ export function SlotThumb({ name, src, className = '' }: { name: string; src?: s
     return (
       <span className={`slot-art slot-art--blank ${className}`} aria-hidden>
         {name.trim().charAt(0).toUpperCase()}
+        <b>{name}</b>
       </span>
     );
   return (

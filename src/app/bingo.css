@@ -69,6 +69,31 @@
   box-shadow: 0 0 0 2.5px var(--ink);
   font-size: 30px;
 }
+/* A slot the catalogue has no picture for: the tile carries its title, so the
+   square is never bare. On a phone the tile is too small and keeps the letter. */
+@media (min-width: 641px) {
+  .bingo-sq-art .slot-art--blank {
+    padding: 5px;
+    background: radial-gradient(130% 100% at 50% 115%, var(--sea-600), var(--sea-800) 64%);
+    font-size: 0;
+  }
+  .bingo-sq-art .slot-art--blank b {
+    /* The same cell as the hidden letter, so the title has the whole tile to centre in. */
+    grid-area: 1 / 1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+    font-weight: 400;
+    font-size: 13.5px;
+    line-height: 1.12;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    color: var(--cream);
+  }
+}
 .bingo-sq-name,
 .bingo-sq-slot {
   max-width: 100%;

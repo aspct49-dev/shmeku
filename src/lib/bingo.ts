@@ -73,9 +73,9 @@ export type Bingo = {
   completedAt: number | null;
   /** The Berries paid for the winning line so far. A name in here is never paid for the line again. */
   linePaidOut?: BingoPayout[];
-  /** The square a roll chose to be played next (0 to 8). Null or missing: the board is played in order. */
+  /** The square a roll chose to be played next (0 to 8). Null or missing: no roll stands, and the first square still waiting is next. */
   upNext?: number | null;
-  /** When that roll was made, in milliseconds: the stream widget plays the roll out for a few seconds after it. */
+  /** When that roll was made, in milliseconds: the stream widget and the admin's board play the roll out after it. */
   rolledAt?: number | null;
 };
 
@@ -110,6 +110,31 @@ export const squareWaiting = (s: BingoSquare) => s.player !== null && s.payout =
  */
 export const nextSquare = (squares: BingoSquare[], rolled?: number | null): BingoSquare | null =>
   squares.find((s) => s.index === rolled && squareWaiting(s)) ?? squares.find(squareWaiting) ?? null;
+
+/** The way a roll's light goes round the board: along the top, down, back along the bottom, up, and into the middle. Every step is to a neighbour. */
+export const ROLL_ORDER: readonly number[] = [0, 1, 2, 5, 8, 7, 6, 3, 4];
+
+/**
+ * A roll, played out: the squares its light visits, ending on the one the roll
+ * chose, and when it reaches each, in milliseconds from its first step. It goes
+ * twice round the whole board and on to the chosen square, quick at first and
+ * slowing to a stop, which takes four and a half to six and a half seconds. Chance has
+ * already chosen by then, on the server: this only shows it. The path is worked
+ * out from the roll's own time, so everyone who draws it draws the same one.
+ */
+export function rollPath(chosen: number, rolledAt: number): { index: number; at: number }[] {
+  const n = ROLL_ORDER.length;
+  const start = Math.abs(Math.trunc(rolledAt)) % n;
+  const end = Math.max(0, ROLL_ORDER.indexOf(chosen));
+  const hops = 2 * n + ((end - start + n) % n);
+  const path: { index: number; at: number }[] = [];
+  let at = 0;
+  for (let i = 0; i <= hops; i++) {
+    path.push({ index: ROLL_ORDER[(start + i) % n], at: Math.round(at) });
+    at += 80 + 520 * (i / hops) ** 2.2;
+  }
+  return path;
+}
 
 /** The same viewer by Kick id or by Kick name, so chat and the site cannot enter someone twice. */
 export const sameViewer = (entry: { userId: string | null; name: string }, who: { userId: string | null; name: string }) =>

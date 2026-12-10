@@ -261,6 +261,10 @@ body {
   line-height: 1;
   color: var(--muted);
 }
+/* The slot's title rides along for the one place big enough to show it: the bingo board. */
+.ov-art--blank b {
+  display: none;
+}
 
 .ov-more {
   align-self: flex-start;
@@ -855,6 +859,29 @@ body {
   border-radius: 0;
   font-size: calc(60 * var(--u));
 }
+/* A slot the catalogue has no picture for: its title, set like a poster, so
+   the square is never bare. The room at the top is for the tag. */
+.ovg-art .ov-art--blank {
+  padding: calc(30 * var(--u)) calc(12 * var(--u)) calc(6 * var(--u));
+  background: radial-gradient(130% 100% at 50% 115%, var(--sea-600), var(--sea-800) 64%);
+  font-size: 0;
+}
+.ovg-art .ov-art--blank b {
+  /* The same cell as the hidden letter, so the title has the whole tile to centre in. */
+  grid-area: 1 / 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  font-weight: 400;
+  font-size: calc(28 * var(--u));
+  line-height: 1.08;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--cream);
+}
 .ovg-x {
   position: absolute;
   z-index: 2;
@@ -964,10 +991,10 @@ body {
   box-shadow: 0 calc(4 * var(--u)) 0 var(--ink);
   outline: var(--ln-sm) solid var(--ink);
 }
-/* A roll, played out: a gold frame hops round the squares still to be played
-   and stops on the one chance chose. Its path and timing come from the page
-   (overlay/bingo/page.tsx). The chosen square holds back its red frame and
-   its tag until the gold one has landed (--land). */
+/* A roll, played out: a gold frame goes twice round the whole board, slowing,
+   stops on the square chance chose and flashes there. Its path and timing come
+   from the page (overlay/bingo/page.tsx). The chosen square holds back its red
+   frame and its tag until the gold one has landed (--land). */
 .ovg-roll {
   position: absolute;
   z-index: 3;

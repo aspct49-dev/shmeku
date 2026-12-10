@@ -34,6 +34,13 @@
   background: var(--sea-900);
   box-shadow: inset 0 0 0 1.5px var(--sea-700);
 }
+/* A roll passing over: lit gold for as long as the light is on this square. */
+.bg-sq[data-lit] {
+  background: linear-gradient(rgb(246 198 60 / 0.34), rgb(246 198 60 / 0.14)), var(--sea-800);
+  box-shadow:
+    inset 0 0 0 3px var(--straw),
+    0 0 18px rgb(246 198 60 / 0.4);
+}
 /* The winning line: a gold edge all the way round. */
 .bg-sq[data-line] {
   box-shadow: inset 0 0 0 2.5px var(--straw);

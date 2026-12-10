@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { api } from '@/components/client';
 import { SlotPicker, SlotThumb } from '@/components/SlotPicker';
-import { berriesPaidTo, findLine, paidCount, squareMissed, squareMultiplier, squareWaiting, nextSquare, type Bingo as Game, type BingoSquare, type BingoStatus } from '@/lib/bingo';
+import { berriesPaidTo, findLine, paidCount, rollPath, squareMissed, squareMultiplier, squareWaiting, nextSquare, type Bingo as Game, type BingoSquare, type BingoStatus } from '@/lib/bingo';
 import { formatMult } from '@/lib/bracket';
 import { formatMoney } from '@/lib/format';
 import { Card, count, Field, Loading, Pill, Problem, Stat, useAction, useLoad, when } from './ui';
@@ -186,6 +186,44 @@ function NewBingo({ running, onCreated }: { running: Game | null; onCreated: (re
 
 /* ---------------------------------------------------------------- one bingo */
 
+/**
+ * A roll, played out on this board the way the stream widget plays it: a light
+ * goes round the squares, slows, and stops on the one chance chose. `lit` is
+ * the square it is on, and `rolling` is true until it has stopped, so the board
+ * can hold "Up Next" back until then. It plays for a roll made while this page
+ * is open (yours, or another admin's seen at the next refresh), never for one
+ * that was already there when the page opened.
+ */
+function useRoll(game: Game): { lit: number | null; rolling: boolean } {
+  const [lit, setLit] = useState<number | null>(null);
+  const [rolling, setRolling] = useState(false);
+  const rolledAt = game.rolledAt ?? null;
+  const chosen = game.upNext ?? null;
+  const toPlay = game.squares.filter(squareWaiting).length;
+  const seen = useRef(rolledAt);
+
+  useEffect(() => {
+    if (rolledAt === seen.current) return;
+    seen.current = rolledAt;
+    // One square waiting is no roll, and someone who asked for less motion is simply told.
+    if (rolledAt === null || chosen === null || toPlay < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const path = rollPath(chosen, rolledAt);
+    const stop = () => {
+      setLit(null);
+      setRolling(false);
+    };
+    setRolling(true);
+    const timers = path.map((p) => window.setTimeout(() => setLit(p.index), p.at));
+    timers.push(window.setTimeout(stop, path[path.length - 1].at + 900));
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      stop();
+    };
+  }, [rolledAt, chosen, toPlay]);
+
+  return { lit, rolling };
+}
+
 function Runner({ game, bet, setBet, adopt, onDeleted }: { game: Game; bet: string; setBet: (v: string) => void; adopt: (res: Answer) => void; onDeleted: () => void }) {
   const action = useAction();
   const path = `${API}/${game.id}`;
@@ -197,6 +235,7 @@ function Runner({ game, bet, setBet, adopt, onDeleted }: { game: Game; bet: stri
   const next = live ? nextSquare(game.squares, game.upNext) : null;
   const toPlay = live ? game.squares.filter(squareWaiting).length : 0;
   const rolled = next !== null && game.upNext === next.index;
+  const show = useRoll(game);
   const toFill = game.squares.filter((s) => !s.player || squareMissed(s)).length;
   const untouched = game.squares.every((s) => !s.paid && s.payout === null && s.replaced.length === 0 && (s.paidOut?.length ?? 0) === 0);
   const winners = lineNames(game);
@@ -219,7 +258,7 @@ function Runner({ game, bet, setBet, adopt, onDeleted }: { game: Game; bet: stri
               </button>
             )}
             {live && !line && toPlay > 0 && (
-              <button type="button" className="adm-btn adm-btn--go" disabled={action.busy} title="Chance picks which waiting square you play next" onClick={() => send('roll')}>
+              <button type="button" className="adm-btn adm-btn--go" disabled={action.busy || show.rolling} title="Chance picks a different waiting square to play next" onClick={() => send('roll')}>
                 {rolled ? 'Roll again' : 'Roll random'}
               </button>
             )}
@@ -249,7 +288,12 @@ function Runner({ game, bet, setBet, adopt, onDeleted }: { game: Game; bet: stri
         </div>
         <p className="adm-quiet">
           {game.status === 'open' && (waiting ? `${count(waiting)} waiting. Draw the board when you are ready: nine are picked at random, the rest stay in the pool.` : 'Nobody has entered yet. Entries show here as chat sends them.')}
-          {live && (next ? `${rolled ? 'The roll chose' : 'Up next:'} square ${next.index + 1}, ${next.player?.name} on ${next.player?.slot}.` : 'No square is waiting to be played.')}
+          {live &&
+            (show.rolling
+              ? 'Rolling for the next square.'
+              : next
+                ? `${rolled ? 'The roll chose' : 'Up next:'} square ${next.index + 1}, ${next.player?.name} on ${next.player?.slot}.`
+                : 'No square is waiting to be played.')}
           {game.status === 'complete' && (winners.length ? `Bingo: ${listed(winners)} completed the line.` : 'Ended without a line.')}
           {game.status === 'complete' && game.completedAt ? ` Finished ${when(game.completedAt)}.` : ''}
           {(game.linePaidOut?.length ?? 0) > 0 && ` Line Berries sent: ${listed((game.linePaidOut ?? []).map((p) => `${count(p.berries)} to ${p.name}`))}.`}
@@ -269,9 +313,9 @@ function Runner({ game, bet, setBet, adopt, onDeleted }: { game: Game; bet: stri
         >
           <p className="adm-quiet">
             Type what each bonus paid and save it. The bet above is used for every square until you change it. A miss is replaced from the pool
-            straight away; if nobody is waiting, the square keeps showing the miss until you replace it. Squares are played in order unless
-            you press Roll random, which leaves the next one to chance: the stream widget plays the roll for viewers and the bot says where it
-            landed.
+            straight away; if nobody is waiting, the square keeps showing the miss until you replace it. Chance picks the square to play
+            next, by itself after every result: a light goes round the board here and on the stream widget and lands on it, and the bot says
+            who is up. Press Roll again for a different one.
           </p>
           <ol className="bg-board">
             {game.squares.map((s) => (
@@ -283,7 +327,8 @@ function Runner({ game, bet, setBet, adopt, onDeleted }: { game: Game; bet: stri
                 bet={bet}
                 busy={action.busy}
                 send={send}
-                isNext={next?.index === s.index}
+                isNext={!show.rolling && next?.index === s.index}
+                lit={show.lit === s.index}
                 onLine={(game.line ?? line ?? []).includes(s.index)}
               />
             ))}
@@ -341,7 +386,7 @@ function Runner({ game, bet, setBet, adopt, onDeleted }: { game: Game; bet: stri
   );
 }
 
-function Square({ game, square: s, bet, busy, send, isNext, onLine }: { game: Game; square: BingoSquare; bet: string; busy: boolean; send: Send; isNext: boolean; onLine: boolean }) {
+function Square({ game, square: s, bet, busy, send, isNext, lit, onLine }: { game: Game; square: BingoSquare; bet: string; busy: boolean; send: Send; isNext: boolean; lit: boolean; onLine: boolean }) {
   const [payout, setPayout] = useState('');
   const live = game.status === 'live';
   const nobodyWaiting = game.pool.length === 0;
@@ -358,7 +403,7 @@ function Square({ game, square: s, bet, busy, send, isNext, onLine }: { game: Ga
   }
 
   return (
-    <li className="bg-sq" data-state={state} data-line={onLine || undefined}>
+    <li className="bg-sq" data-state={state} data-line={onLine || undefined} data-lit={lit || undefined}>
       <div className="bg-sq-head">
         <span className="bg-sq-n">{s.index + 1}</span>
         {state === 'paid' && <Pill tone="ok">{onLine ? 'Paid, on the line' : 'Paid'}</Pill>}

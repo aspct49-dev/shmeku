@@ -363,6 +363,10 @@
   line-height: 1;
   color: var(--muted);
 }
+/* The slot's title rides along for the one place big enough to show it: the bingo board. */
+.slot-art--blank b {
+  display: none;
+}
 .br .br-art {
   width: var(--br-art, 32px);
   height: var(--br-art, 32px);
